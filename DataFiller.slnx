@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="DataFiller.Tests/DataFiller.Tests.csproj" />
+  <Project Path="DataFiller/DataFiller.csproj" />
+</Solution>
