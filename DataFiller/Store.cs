@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -14,14 +16,14 @@ public abstract class Store
 
 	protected readonly Dictionary<IEntity, HashSet<IEntity>> _dependencies = new Dictionary<IEntity, HashSet<IEntity>>();
 
-	protected void AddDependency(IEntity sourceEntity, IEntity targetEntity)
+	protected void AddDependency(IEntity dependentEntity, IEntity dependencyEntity)
 	{
-		if (!_dependencies.ContainsKey(sourceEntity)) 
+		if (!_dependencies.ContainsKey(dependentEntity)) 
 		{
-			_dependencies[sourceEntity] = new HashSet<IEntity>();
+			_dependencies[dependentEntity] = new HashSet<IEntity>();
 		}
 
-		_dependencies[sourceEntity].Add(targetEntity);
+		_dependencies[dependentEntity].Add(dependencyEntity);
 	}
 
 	public TEntity Add<TEntity>(TEntity entity)
@@ -49,9 +51,18 @@ public abstract class Store
 
 	public async Task ApplyAsync(CancellationToken cancellationToken)
 	{
+		await InitializeEntities(cancellationToken);
+
+		var creationOrder = GetCreationOrder();
+
+		await CreateEntities(creationOrder, cancellationToken);
+	}
+
+	private async Task InitializeEntities(CancellationToken cancellationToken)
+	{
 		var queue = new Queue<IEntity>(_entities);
 
-		while(queue.Count > 0)
+		while (queue.Count > 0)
 		{
 			var entity = queue.Dequeue();
 
@@ -85,6 +96,67 @@ public abstract class Store
 					queue.Enqueue(boundEntity);
 				}
 			}
+		}
+
+	}
+
+	private IEnumerable<IEntity> GetCreationOrder()
+	{
+		var creationOrder = new LinkedList<IEntity>();
+
+		var nodes = new HashSet<IEntity>(_entities);
+
+		var edges = new Dictionary<IEntity, HashSet<IEntity>>(
+			_dependencies.ToDictionary(
+				p => p.Key,
+				p => new HashSet<IEntity>(p.Value)
+			)
+		);
+
+		while(nodes.Any())
+		{
+			var firstNode = nodes.First();
+
+			var dfsStack = new Stack<IEntity>();
+			dfsStack.Push(firstNode);
+
+			var visitedNodes = new HashSet<IEntity> {
+				firstNode
+			};
+
+			while(dfsStack.Any())
+			{
+				var currentNode = dfsStack.Peek();
+
+				if (visitedNodes.Contains(currentNode))
+				{
+					throw new InvalidDataException("Variables have binding loop");
+				}
+
+				visitedNodes.Add(currentNode);
+
+				if (edges.ContainsKey(currentNode))
+				{
+					
+				}
+				else
+				{
+					dfsStack.Pop();
+					creationOrder.AddLast(currentNode);
+				}
+			}
+		}
+
+		return creationOrder;
+	}
+
+	private async Task CreateEntities(IEnumerable<IEntity> creationOrder, CancellationToken cancellationToken)
+	{
+		foreach (var entity in creationOrder)
+		{
+			var manager = _managers[entity];
+
+			await manager.CreateEntityAsync(entity, cancellationToken);
 		}
 	}
 
