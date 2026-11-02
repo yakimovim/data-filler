@@ -1,14 +1,14 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace DataFiller;
 
-public abstract class Store
+public abstract class Store : IDisposable
 {
 	protected readonly HashSet<IEntity> _entities = new HashSet<IEntity>();
 
@@ -16,7 +16,12 @@ public abstract class Store
 
 	protected readonly Dictionary<IEntity, HashSet<IEntity>> _dependencies = new Dictionary<IEntity, HashSet<IEntity>>();
 
-	protected void AddDependency(IEntity dependentEntity, IEntity dependencyEntity)
+  private bool _initializationFinished = false;
+  private bool _isDisposed;
+
+  private IEnumerable<IEntity>? _creationOrder;
+
+  protected void AddDependency(IEntity dependentEntity, IEntity dependencyEntity)
 	{
 		if (!_dependencies.ContainsKey(dependentEntity)) 
 		{
@@ -29,7 +34,16 @@ public abstract class Store
 	public TEntity Add<TEntity>(TEntity entity)
 		where TEntity : IEntity
 	{
-		if (entity is null)
+    if (_isDisposed)
+    {
+      throw new InvalidOperationException("Store is already disposed");
+    }
+    if (_initializationFinished)
+    {
+      throw new InvalidOperationException($"You can't add more entities after {nameof(ApplyAsync)} is called");
+    }
+
+    if (entity is null)
 		{
 			throw new ArgumentNullException(nameof(entity));
 		}
@@ -51,11 +65,22 @@ public abstract class Store
 
 	public async Task ApplyAsync(CancellationToken cancellationToken)
 	{
+    if (_isDisposed)
+    {
+      throw new InvalidOperationException("Store is already disposed");
+    }
+    if (_initializationFinished)
+    {
+      return;
+    }
+
+    _initializationFinished = true;
+
 		await InitializeEntities(cancellationToken);
 
-		var creationOrder = GetCreationOrder();
+		_creationOrder = GetCreationOrder();
 
-		await CreateEntities(creationOrder, cancellationToken);
+		await CreateEntities(cancellationToken);
 	}
 
 	private async Task InitializeEntities(CancellationToken cancellationToken)
@@ -128,18 +153,29 @@ public abstract class Store
 			{
 				var currentNode = dfsStack.Peek();
 
-				if (visitedNodes.Contains(currentNode))
-				{
-					throw new InvalidDataException("Variables have binding loop");
-				}
-
-				visitedNodes.Add(currentNode);
-
 				if (edges.ContainsKey(currentNode))
 				{
-					
-				}
-				else
+					var targetNodes = edges[currentNode];
+
+          var nextNode = targetNodes.First();
+
+          if (visitedNodes.Contains(nextNode))
+          {
+            throw new InvalidDataException("Variables have binding loop");
+          }
+
+          visitedNodes.Add(nextNode);
+
+          dfsStack.Push(nextNode);
+
+          targetNodes.Remove(nextNode);
+
+          if (!targetNodes.Any())
+          {
+            edges.Remove(currentNode);
+          }
+        }
+        else
 				{
 					dfsStack.Pop();
 					creationOrder.AddLast(currentNode);
@@ -150,9 +186,11 @@ public abstract class Store
 		return creationOrder;
 	}
 
-	private async Task CreateEntities(IEnumerable<IEntity> creationOrder, CancellationToken cancellationToken)
+	private async Task CreateEntities(CancellationToken cancellationToken)
 	{
-		foreach (var entity in creationOrder)
+    Debug.Assert(_creationOrder is not null);
+    
+    foreach (var entity in _creationOrder)
 		{
 			var manager = _managers[entity];
 
@@ -160,5 +198,52 @@ public abstract class Store
 		}
 	}
 
-	public async Task CleanAsync(CancellationToken cancellationToken) { }
+	public async Task CleanAsync(CancellationToken cancellationToken)
+  {
+    if (_isDisposed)
+    {
+      throw new InvalidOperationException("Store is already disposed");
+    }
+    if (!_initializationFinished)
+    {
+      throw new InvalidOperationException($"You can't make cleanup before {nameof(ApplyAsync)} is called");
+    }
+
+    Debug.Assert(_creationOrder is not null);
+
+    foreach (var entity in _creationOrder.Reverse())
+    {
+      var manager = _managers[entity];
+
+      await manager.DeleteEntityAsync(entity, cancellationToken);
+    }
+  }
+
+  protected virtual void Dispose(bool disposing)
+  {
+    if (!_isDisposed)
+    {
+      if (disposing)
+      {
+        foreach (var manager in _managers.OfType<IDisposable>())
+        {
+          manager.Dispose();
+        }
+
+        foreach (var entity in _entities.OfType<IDisposable>())
+        {
+          entity.Dispose();
+        }
+      }
+
+      _isDisposed = true;
+    }
+  }
+
+  public void Dispose()
+  {
+    // Do not change this code. Put cleanup code in 'Dispose(bool disposing)' method
+    Dispose(disposing: true);
+    GC.SuppressFinalize(this);
+  }
 }
