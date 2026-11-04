@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -127,8 +126,6 @@ public abstract class Store : IDisposable
 
 	private IEnumerable<IEntity> GetCreationOrder()
 	{
-		var creationOrder = new LinkedList<IEntity>();
-
 		var nodes = new HashSet<IEntity>(_entities);
 
 		var edges = new Dictionary<IEntity, HashSet<IEntity>>(
@@ -138,52 +135,7 @@ public abstract class Store : IDisposable
 			)
 		);
 
-		while(nodes.Any())
-		{
-			var firstNode = nodes.First();
-
-			var dfsStack = new Stack<IEntity>();
-			dfsStack.Push(firstNode);
-
-			var visitedNodes = new HashSet<IEntity> {
-				firstNode
-			};
-
-			while(dfsStack.Any())
-			{
-				var currentNode = dfsStack.Peek();
-
-				if (edges.ContainsKey(currentNode))
-				{
-					var targetNodes = edges[currentNode];
-
-          var nextNode = targetNodes.First();
-
-          if (visitedNodes.Contains(nextNode))
-          {
-            throw new InvalidDataException("Variables have binding loop");
-          }
-
-          visitedNodes.Add(nextNode);
-
-          dfsStack.Push(nextNode);
-
-          targetNodes.Remove(nextNode);
-
-          if (!targetNodes.Any())
-          {
-            edges.Remove(currentNode);
-          }
-        }
-        else
-				{
-					dfsStack.Pop();
-					creationOrder.AddLast(currentNode);
-				}
-			}
-		}
-
-		return creationOrder;
+		return TopologicalSorter.Sort<IEntity>(nodes, edges);
 	}
 
 	private async Task CreateEntities(CancellationToken cancellationToken)
