@@ -4,16 +4,22 @@ public class TopologicalSorterTests
 {
 	[Theory]
 	[MemberData(nameof(GetGraphsWithoutLoops))]
-	public void CorrectSorting(HashSet<int> nodes, Dictionary<int, HashSet<int>> edges)
+	public void Sort_WithoutLoops(HashSet<int> nodes, Dictionary<int, HashSet<int>> edges)
 	{
 		var sortedNodes = Sort(nodes, edges);
 
 		CheckSortedNodes(nodes, edges, sortedNodes);
 	}
 
-	private static IReadOnlyList<int> Sort(HashSet<int> nodes, Dictionary<int, HashSet<int>> edges)
+	[Theory]
+	[MemberData(nameof(GetGraphsWithLoops))]
+	public void Sort_WithLoops(HashSet<int> nodes, Dictionary<int, HashSet<int>> edges, int[] cycleNodes)
 	{
-		return TopologicalSorter.Sort(nodes, edges);
+		var action = () => { Sort(nodes, edges); };
+
+		var exception = Assert.Throws<CycleException<int>>(action);
+
+		Assert.Equal(cycleNodes, exception.CycleItems);
 	}
 
 	public static IEnumerable<object[]> GetGraphsWithoutLoops()
@@ -32,6 +38,15 @@ public class TopologicalSorterTests
 		yield return new object[] { GetNodes(10), GetEdges("1-2,5-8") };
 		yield return new object[] { GetNodes(10), GetEdges("1-5,3-7,2-9") };
 		yield return new object[] { GetNodes(10), GetEdges("1-2,2-3,1-3,3-5,3-7,5-7,6-8,7-9") };
+	}
+
+	public static IEnumerable<object[]> GetGraphsWithLoops()
+	{
+		yield return new object[] { GetNodes(1), GetEdges("1-1"), new[] { 1, 1 } };
+		yield return new object[] { GetNodes(2), GetEdges("1-2,2-1"), new[] { 1, 2, 1 } };
+		yield return new object[] { GetNodes(4), GetEdges("1-2,2-3,3-2,3-4"), new[] { 2, 3, 2 } };
+		yield return new object[] { GetNodes(4), GetEdges("2-3,3-2"), new[] { 2, 3, 2 } };
+		yield return new object[] { GetNodes(10), GetEdges("1-2,2-3,3-4,4-5,5-6,6-7,7-8,8-9,9-10,10-1"), new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 1 } };
 	}
 
 	private static HashSet<int> GetNodes(int count)
@@ -59,6 +74,11 @@ public class TopologicalSorterTests
 		}
 
 		return edges;
+	}
+
+	private static IReadOnlyList<int> Sort(HashSet<int> nodes, Dictionary<int, HashSet<int>> edges)
+	{
+		return TopologicalSorter.Sort(nodes, edges);
 	}
 
 	private static void CheckSortedNodes(

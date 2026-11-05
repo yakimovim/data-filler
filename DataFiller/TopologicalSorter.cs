@@ -27,6 +27,8 @@ internal static class TopologicalSorter
 
 		var sortedEdges = new LinkedList<T>();
 
+		var visitedNodes = new HashSet<T>(nodes.Comparer);
+
 		while (nodes.Any())
 		{
 			var firstNode = nodes.First();
@@ -35,10 +37,7 @@ internal static class TopologicalSorter
 			dfsStack.Push(firstNode);
 			nodes.Remove(firstNode);
 
-			var visitedNodes = new HashSet<T>(nodes.Comparer) {
-				firstNode
-			};
-
+			visitedNodes.Add(firstNode);
 
 			while (dfsStack.Any())
 			{
@@ -50,7 +49,18 @@ internal static class TopologicalSorter
 
 					var nextNode = targetNodes.First();
 
-					if (!nodes.Contains(nextNode))
+					if (dfsStack.Contains(nextNode))
+					{
+						throw new CycleException<T>(
+							dfsStack
+								.Reverse()
+								.SkipWhile(i => !object.Equals(i, nextNode))
+								.Concat([nextNode])
+								.ToArray()
+						);
+					}
+
+					if (visitedNodes.Contains(nextNode))
 					{
 						targetNodes.Remove(nextNode);
 
@@ -60,11 +70,6 @@ internal static class TopologicalSorter
 						}
 
 						continue;
-					}
-
-					if (visitedNodes.Contains(nextNode))
-					{
-						throw new InvalidDataException("There is a binding loop");
 					}
 
 					visitedNodes.Add(nextNode);
