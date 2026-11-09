@@ -1,4 +1,6 @@
 ﻿using DataFiller.Tests.Storage;
+using DataFiller.Tests.StorageEntities;
+using DataFiller.Tests.StorageEntityManagers;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DataFiller.Tests
@@ -33,6 +35,10 @@ namespace DataFiller.Tests
       var collection = new ServiceCollection();
 
       collection.AddDbContext<StorageContext>(ServiceLifetime.Scoped);
+
+      collection.AddTransient<EntityManager<ProductCategoryEntity>, ProductCategoryEntityManager>();
+
+      collection.AddScoped<TestStore>();
 
       return collection.BuildServiceProvider();
     }
