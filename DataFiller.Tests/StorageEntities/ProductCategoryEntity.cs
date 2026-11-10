@@ -1,9 +1,11 @@
 ﻿namespace DataFiller.Tests.StorageEntities;
 
-internal class ProductCategoryEntity : IEntity
+internal class ProductCategoryEntity : IEntity, IKeyedEntity<int>
 {
   public AutoVariable<int> Id { get; } = new();
   public Variable<string> Name { get; } = new();
+
+  public int GetKeyValue() => Id.GetValue();
 
   public IEnumerable<IVariable> GetVariables()
   {
