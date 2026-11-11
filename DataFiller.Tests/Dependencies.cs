@@ -37,10 +37,20 @@ namespace DataFiller.Tests
       collection.AddDbContext<StorageContext>(ServiceLifetime.Scoped);
 
       collection.AddTransient<EntityManager<ProductCategoryEntity>, ProductCategoryEntityManager>();
+      collection.AddTransient<EntityManager<ProductEntity>, ProductEntityManager>();
 
       collection.AddScoped<TestStore>();
 
-      return collection.BuildServiceProvider();
+      var serviceProvider = collection.BuildServiceProvider();
+
+      using var scope = serviceProvider.CreateScope();
+
+      var db = scope.ServiceProvider.GetRequiredService<StorageContext>();
+
+      db.Database.EnsureDeleted();
+      db.Database.EnsureCreated();
+
+      return serviceProvider;
     }
   }
 }

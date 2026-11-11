@@ -247,6 +247,28 @@ public class VariableTests
   }
 
   [Fact]
+  public void Bind_ByKeyedEntity_NullableVariable()
+  {
+    // Arrange
+
+    var variable = new Variable<int?>();
+
+    var boundObject = new ProductCategoryEntity();
+
+    // Act
+
+    variable.Bind(boundObject);
+
+    boundObject.Id.Set(67);
+
+    // Assert
+
+    variable.IsSet.Should().BeFalse();
+    variable.IsBound.Should().BeTrue();
+    variable.GetValue().Should().Be(67);
+  }
+
+  [Fact]
   public void Bind_ByKeyedEntityProvider()
   {
     // Arrange
@@ -268,6 +290,28 @@ public class VariableTests
     variable.GetValue().Should().Be(67);
   }
 
+  [Fact]
+  public void Bind_ByKeyedEntityProvider_NullableVariable()
+  {
+    // Arrange
+
+    var variable = new Variable<int?>();
+
+    var boundObject = new ProductCategoryEntity();
+
+    // Act
+
+    variable.Bind(() => boundObject);
+
+    boundObject.Id.Set(67);
+
+    // Assert
+
+    variable.IsSet.Should().BeFalse();
+    variable.IsBound.Should().BeTrue();
+    variable.GetValue().Should().Be(67);
+  }
+  
   [Fact]
   public void BindIfNecessary_NotSetOrBound_ByBinding()
   {
@@ -371,11 +415,55 @@ public class VariableTests
   }
 
   [Fact]
+  public void BindIfNecessary_NotSetOrBound_ByKeyedEntity_NullableVariable()
+  {
+    // Arrange
+
+    var variable = new Variable<int?>();
+
+    var boundObject = new ProductCategoryEntity();
+
+    // Act
+
+    variable.BindIfNecessary(boundObject);
+
+    boundObject.Id.Set(67);
+
+    // Assert
+
+    variable.IsSet.Should().BeFalse();
+    variable.IsBound.Should().BeTrue();
+    variable.GetValue().Should().Be(67);
+  }
+
+  [Fact]
   public void BindIfNecessary_NotSetOrBound_ByKeyedEntityProvider()
   {
     // Arrange
 
     var variable = new Variable<int>();
+
+    var boundObject = new ProductCategoryEntity();
+
+    // Act
+
+    variable.BindIfNecessary(() => boundObject);
+
+    boundObject.Id.Set(67);
+
+    // Assert
+
+    variable.IsSet.Should().BeFalse();
+    variable.IsBound.Should().BeTrue();
+    variable.GetValue().Should().Be(67);
+  }
+
+  [Fact]
+  public void BindIfNecessary_NotSetOrBound_ByKeyedEntityProvider_NullableVariable()
+  {
+    // Arrange
+
+    var variable = new Variable<int?>();
 
     var boundObject = new ProductCategoryEntity();
 

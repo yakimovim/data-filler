@@ -6,7 +6,7 @@ namespace DataFiller.Tests;
 public class SetupTests
 {
   [Fact]
-  public async Task Test()
+  public async Task TestDatabaseModel()
   {
     await using var scope = Dependencies.Services.CreateAsyncScope();
 

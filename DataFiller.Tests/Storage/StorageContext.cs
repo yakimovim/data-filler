@@ -10,12 +10,6 @@ namespace DataFiller.Tests.Storage
     public DbSet<Order> Orders { get; set; }
     public DbSet<OrderItem> OrderItems { get; set; }
 
-    public StorageContext()
-    {
-      Database.EnsureDeleted();
-      Database.EnsureCreated();
-    }
-
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
       optionsBuilder.UseSqlite("Data Source=test.db");

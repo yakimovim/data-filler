@@ -78,7 +78,30 @@ public static class BindingExtensions
 		);
 	}
 
-	public static void Bind<TVariableType, TBoundObjectType>(
+  public static void Bind<TVariableType, TBoundObjectType>(
+    this BindableVariable<Nullable<TVariableType>> variable,
+    Func<TBoundObjectType> getBoundObject)
+    where TVariableType : struct
+    where TBoundObjectType : IKeyedEntity<TVariableType>
+  {
+    if (variable is null)
+    {
+      throw new ArgumentNullException(nameof(variable));
+    }
+
+    if (getBoundObject is null)
+    {
+      throw new ArgumentNullException(nameof(getBoundObject));
+    }
+
+    variable.Bind(
+      new Binding<TBoundObjectType, Nullable<TVariableType>>(
+        getBoundObject,
+        (obj) => obj.GetKeyValue()
+      )
+    );
+  }
+  public static void Bind<TVariableType, TBoundObjectType>(
 		this BindableVariable<TVariableType> variable,
 		TBoundObjectType boundObject)
 		where TBoundObjectType : IKeyedEntity<TVariableType>
@@ -101,7 +124,31 @@ public static class BindingExtensions
 		);
 	}
 
-	public static void Bind<TVariableType>(
+  public static void Bind<TVariableType, TBoundObjectType>(
+    this BindableVariable<Nullable<TVariableType>> variable,
+    TBoundObjectType boundObject)
+    where TVariableType : struct
+    where TBoundObjectType : IKeyedEntity<TVariableType>
+  {
+    if (variable is null)
+    {
+      throw new ArgumentNullException(nameof(variable));
+    }
+
+    if (boundObject is null)
+    {
+      throw new ArgumentNullException(nameof(boundObject));
+    }
+
+    variable.Bind(
+      new Binding<TBoundObjectType, Nullable<TVariableType>>(
+        () => boundObject,
+        (obj) => obj.GetKeyValue()
+      )
+    );
+  }
+
+  public static void Bind<TVariableType>(
 		this BindableVariable<TVariableType> variable,
 		Func<TVariableType> resultGetter)
 	{
@@ -123,7 +170,7 @@ public static class BindingExtensions
 		);
 	}
 
-	public static void BindIfNecessary<TVariableType, TBoundObjectType>(
+  public static void BindIfNecessary<TVariableType, TBoundObjectType>(
 		this BindableVariable<TVariableType> variable,
 		Func<TBoundObjectType> getBoundObject,
 		Func<TBoundObjectType, TVariableType> resultGetter)
@@ -197,7 +244,31 @@ public static class BindingExtensions
 		);
 	}
 
-	public static void BindIfNecessary<TVariableType, TBoundObjectType>(
+  public static void BindIfNecessary<TVariableType, TBoundObjectType>(
+    this BindableVariable<Nullable<TVariableType>> variable,
+    Func<TBoundObjectType> getBoundObject)
+    where TVariableType : struct
+    where TBoundObjectType : IKeyedEntity<TVariableType>
+  {
+    if (variable is null)
+    {
+      throw new ArgumentNullException(nameof(variable));
+    }
+
+    if (getBoundObject is null)
+    {
+      throw new ArgumentNullException(nameof(getBoundObject));
+    }
+
+    variable.BindIfNecessary(
+      new Binding<TBoundObjectType, Nullable<TVariableType>>(
+        getBoundObject,
+        (obj) => obj.GetKeyValue()
+      )
+    );
+  }
+
+  public static void BindIfNecessary<TVariableType, TBoundObjectType>(
 		this BindableVariable<TVariableType> variable,
 		TBoundObjectType boundObject)
 		where TBoundObjectType : IKeyedEntity<TVariableType>
@@ -220,7 +291,30 @@ public static class BindingExtensions
 		);
 	}
 
-	public static void BindIfNecessary<TVariableType>(
+  public static void BindIfNecessary<TVariableType, TBoundObjectType>(
+    this BindableVariable<Nullable<TVariableType>> variable,
+    TBoundObjectType boundObject)
+    where TVariableType : struct
+    where TBoundObjectType : IKeyedEntity<TVariableType>
+  {
+    if (variable is null)
+    {
+      throw new ArgumentNullException(nameof(variable));
+    }
+
+    if (boundObject is null)
+    {
+      throw new ArgumentNullException(nameof(boundObject));
+    }
+
+    variable.BindIfNecessary(
+      new Binding<TBoundObjectType, Nullable<TVariableType>>(
+        () => boundObject,
+        (obj) => obj.GetKeyValue()
+      )
+    );
+  }
+  public static void BindIfNecessary<TVariableType>(
 		this BindableVariable<TVariableType> variable,
 		Func<TVariableType> resultGetter)
 	{

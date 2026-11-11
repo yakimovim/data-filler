@@ -57,9 +57,62 @@ public class StoreTests : IAsyncLifetime
     productCategory.Should().BeNull();
   }
 
-  public ValueTask DisposeAsync()
+  [Fact]
+  public async Task OptionalForeignKey()
   {
-    return _scope.DisposeAsync();
+    // Arrange
+
+    var entity = _store.Create<ProductEntity>();
+
+    entity.Price.Set(21);
+
+    // Act
+
+    await _store.ApplyAsync(_cancellationToken);
+
+    // Assert
+
+    entity.Should().NotBeNull();
+    entity.Name.GetValue().Should().NotBeNullOrWhiteSpace();
+    entity.Price.GetValue().Should().Be(21);
+    entity.CategoryId.GetValue().Should().BeNull();
+    entity.Id.GetValue().Should().BeGreaterThan(0);
+
+    var product = await _db.Products.FindAsync([entity.Id.GetValue()], _cancellationToken);
+
+    product.Should().NotBeNull();
+    product.Name.Should().Be(entity.Name.GetValue());
+    product.Price.Should().Be(entity.Price.GetValue());
+    product.CategoryId.Should().Be(entity.CategoryId.GetValue());
+  }
+
+  [Fact]
+  public async Task OptionalForeignKey_Bound()
+  {
+    // Arrange
+
+    ProductCategoryEntity foreignEntity = _store.Create<ProductCategoryEntity>();
+
+    var entity = _store.Create<ProductEntity>();
+
+    entity.CategoryId.Bind(foreignEntity);
+
+    // Act
+
+    await _store.ApplyAsync(_cancellationToken);
+
+    // Assert
+
+    entity.Should().NotBeNull();
+    entity.CategoryId.GetValue().Should().NotBeNull();
+
+    var product = await _db.Products.FindAsync([entity.Id.GetValue()], _cancellationToken);
+
+    product.Should().NotBeNull();
+
+    var productCategory = await _db.ProductCategories.FindAsync([entity.CategoryId.GetValue()], _cancellationToken);
+
+    productCategory.Should().NotBeNull();
   }
 
   public async ValueTask InitializeAsync()
@@ -71,5 +124,10 @@ public class StoreTests : IAsyncLifetime
     _db = _scope.ServiceProvider.GetRequiredService<StorageContext>();
 
     _cancellationToken = TestContext.Current.CancellationToken;
+  }
+
+  public ValueTask DisposeAsync()
+  {
+    return _scope.DisposeAsync();
   }
 }
