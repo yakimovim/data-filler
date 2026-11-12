@@ -2,6 +2,7 @@
 using DataFiller.Tests.StorageEntities;
 using DataFiller.Tests.StorageEntityManagers;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 
 namespace DataFiller.Tests
 {
@@ -38,6 +39,12 @@ namespace DataFiller.Tests
 
       collection.AddTransient<EntityManager<ProductCategoryEntity>, ProductCategoryEntityManager>();
       collection.AddTransient<EntityManager<ProductEntity>, ProductEntityManager>();
+      collection.AddTransient<EntityManager<CustomerEntity>, CustomerEntityManager>();
+      collection.AddTransient<EntityManager<OrderEntity>, OrderEntityManager>();
+      collection.AddTransient<EntityManager<OrderItemEntity>, OrderItemEntityManager>();
+
+      collection.AddScoped<FakeTimeProvider>();
+      collection.AddScoped<TimeProvider>(services => services.GetRequiredService<FakeTimeProvider>());
 
       collection.AddScoped<TestStore>();
 

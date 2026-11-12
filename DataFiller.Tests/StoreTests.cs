@@ -1,6 +1,7 @@
 ﻿using DataFiller.Tests.Storage;
 using DataFiller.Tests.StorageEntities;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 
 namespace DataFiller.Tests;
 
@@ -113,6 +114,68 @@ public class StoreTests : IAsyncLifetime
     var productCategory = await _db.ProductCategories.FindAsync([entity.CategoryId.GetValue()], _cancellationToken);
 
     productCategory.Should().NotBeNull();
+  }
+
+  [Fact]
+  public async Task RequiredForeignKey()
+  {
+    // Arrange
+
+    var entity = _store.Create<OrderEntity>();
+
+    DateTimeOffset now = new(2026, 11, 12, 0, 0, 0, TimeSpan.Zero);
+
+    var fakeTimeProvider = _scope.ServiceProvider.GetRequiredService<FakeTimeProvider>();
+    fakeTimeProvider.SetUtcNow(now);
+
+    // Act
+
+    await _store.ApplyAsync(_cancellationToken);
+
+    // Assert
+
+    entity.Should().NotBeNull();
+    entity.CustomerId.GetValue().Should().BeGreaterThan(0);
+    entity.Date.GetValue().Should().Be(now);
+
+    var order = await _db.Orders.FindAsync([entity.Id.GetValue()], _cancellationToken);
+
+    order.Should().NotBeNull();
+    order.CustomerId.Should().Be(entity.CustomerId.GetValue());
+    order.Date.Should().Be(entity.Date.GetValue());
+
+    var customer = await _db.Customers.FindAsync([entity.CustomerId.GetValue()], _cancellationToken);
+
+    customer.Should().NotBeNull();
+  }
+
+  [Fact]
+  public async Task RequiredForeignKey_Bound()
+  {
+    // Arrange
+
+    CustomerEntity foreignEntity = _store.Create<CustomerEntity>();
+
+    var entity = _store.Create<OrderEntity>();
+
+    entity.CustomerId.Bind(foreignEntity);
+
+    // Act
+
+    await _store.ApplyAsync(_cancellationToken);
+
+    // Assert
+
+    entity.Should().NotBeNull();
+    entity.CustomerId.GetValue().Should().Be(foreignEntity.Id.GetValue());
+
+    var order = await _db.Orders.FindAsync([entity.Id.GetValue()], _cancellationToken);
+
+    order.Should().NotBeNull();
+
+    var customer = await _db.Customers.FindAsync([entity.CustomerId.GetValue()], _cancellationToken);
+
+    customer.Should().NotBeNull();
   }
 
   public async ValueTask InitializeAsync()
