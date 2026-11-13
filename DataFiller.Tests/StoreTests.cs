@@ -1,5 +1,6 @@
 ﻿using DataFiller.Tests.Storage;
 using DataFiller.Tests.StorageEntities;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
@@ -176,6 +177,67 @@ public class StoreTests : IAsyncLifetime
     var customer = await _db.Customers.FindAsync([entity.CustomerId.GetValue()], _cancellationToken);
 
     customer.Should().NotBeNull();
+  }
+
+  [Fact]
+  public async Task ManyEntitiesFromOne()
+  {
+    // Arrange
+
+    var entity = _store.Create<OrderItemEntity>();
+
+    // Act
+
+    await _store.ApplyAsync(_cancellationToken);
+
+    // Assert
+
+    entity.Should().NotBeNull();
+
+    var orderItem = await _db.OrderItems.FindAsync([ entity.Id.GetValue() ], _cancellationToken);
+
+    orderItem.Should().NotBeNull();
+
+    var product = await _db.Products.FindAsync([orderItem.ProductId], _cancellationToken);
+
+    product.Should().NotBeNull();
+
+    var order = await _db.Orders.FindAsync([orderItem.OrderId], _cancellationToken);
+
+    order.Should().NotBeNull();
+
+    var customer = await _db.Customers.FindAsync([order.CustomerId], _cancellationToken);
+
+    customer.Should().NotBeNull();
+  }
+
+  [Fact]
+  public async Task ManyEntitiesFromOne_CleanAll()
+  {
+    // Arrange
+
+    var entity = _store.Create<OrderItemEntity>();
+
+    await _store.ApplyAsync(_cancellationToken);
+
+    var orderItem = await _db.OrderItems.FindAsync([entity.Id.GetValue()], _cancellationToken);
+
+    var product = await _db.Products.FindAsync([orderItem!.ProductId], _cancellationToken);
+
+    var order = await _db.Orders.FindAsync([orderItem.OrderId], _cancellationToken);
+
+    var customer = await _db.Customers.FindAsync([order!.CustomerId], _cancellationToken);
+
+    // Act
+
+    await _store.CleanAsync(_cancellationToken);
+
+    // Assert
+
+    (await _db.OrderItems.AnyAsync(e => e.Id == entity.Id.GetValue(), _cancellationToken)).Should().BeFalse();
+    (await _db.Products.AnyAsync(e => e.Id == product!.Id, _cancellationToken)).Should().BeFalse();
+    (await _db.Orders.AnyAsync(e => e.Id == order.Id, _cancellationToken)).Should().BeFalse();
+    (await _db.Customers.AnyAsync(e => e.Id == customer!.Id, _cancellationToken)).Should().BeFalse();
   }
 
   public async ValueTask InitializeAsync()
