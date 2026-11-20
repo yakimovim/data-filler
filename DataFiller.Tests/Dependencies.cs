@@ -1,7 +1,4 @@
-﻿using DataFiller.Tests.Storage;
-using DataFiller.Tests.StorageEntities;
-using DataFiller.Tests.StorageEntityManagers;
-using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
 namespace DataFiller.Tests
@@ -35,27 +32,16 @@ namespace DataFiller.Tests
     {
       var collection = new ServiceCollection();
 
-      collection.AddDbContext<StorageContext>(ServiceLifetime.Scoped);
-
-      collection.AddTransient<EntityManager<ProductCategoryEntity>, ProductCategoryEntityManager>();
-      collection.AddTransient<EntityManager<ProductEntity>, ProductEntityManager>();
-      collection.AddTransient<EntityManager<CustomerEntity>, CustomerEntityManager>();
-      collection.AddTransient<EntityManager<OrderEntity>, OrderEntityManager>();
-      collection.AddTransient<EntityManager<OrderItemEntity>, OrderItemEntityManager>();
-
       collection.AddScoped<FakeTimeProvider>();
       collection.AddScoped<TimeProvider>(services => services.GetRequiredService<FakeTimeProvider>());
 
-      collection.AddScoped<TestStore>();
+      WithExplicitForeignKeys.Registrator.RegisteredServices(collection);
+      WithoutExplicitForeignKeys.Registrator.RegisteredServices(collection);
 
       var serviceProvider = collection.BuildServiceProvider();
 
-      using var scope = serviceProvider.CreateScope();
-
-      var db = scope.ServiceProvider.GetRequiredService<StorageContext>();
-
-      db.Database.EnsureDeleted();
-      db.Database.EnsureCreated();
+      WithExplicitForeignKeys.Registrator.InitializeServices(serviceProvider);
+      WithoutExplicitForeignKeys.Registrator.InitializeServices(serviceProvider);
 
       return serviceProvider;
     }

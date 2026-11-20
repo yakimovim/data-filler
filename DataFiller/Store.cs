@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -19,6 +18,7 @@ public abstract class Store : IDisposable
   private bool _isDisposed;
 
   private IEnumerable<IEntity>? _creationOrder;
+  private EntitiesCreationContext _entitiesCreationContext;
 
   protected void AddDependency(IEntity dependentEntity, IEntity dependencyEntity)
 	{
@@ -75,14 +75,24 @@ public abstract class Store : IDisposable
 
     _initializationFinished = true;
 
-		await InitializeEntities(cancellationToken);
+    var initializationContext = new EntitiesInitializationContext();
+
+		await InitializeEntities(initializationContext, cancellationToken);
 
 		_creationOrder = GetCreationOrder();
 
-		await CreateEntities(cancellationToken);
-	}
+    _entitiesCreationContext = new EntitiesCreationContext(initializationContext.Items);
 
-	private async Task InitializeEntities(CancellationToken cancellationToken)
+		await CreateEntities(_entitiesCreationContext, cancellationToken);
+
+    await EntitiesCreated(_entitiesCreationContext, cancellationToken);
+
+    await CreatedEntities(_entitiesCreationContext, cancellationToken);
+  }
+
+	private async Task InitializeEntities(
+    EntitiesInitializationContext context,
+    CancellationToken cancellationToken)
 	{
 		var queue = new Queue<IEntity>(_entities);
 
@@ -99,7 +109,7 @@ public abstract class Store : IDisposable
 
 			_managers[entity] = manager;
 
-			await manager.InitializeEntityAsync(entity, cancellationToken);
+			await manager.InitializeEntityAsync(entity, context, cancellationToken);
 
 			var variables = entity.GetVariables();
 
@@ -138,19 +148,42 @@ public abstract class Store : IDisposable
 		return TopologicalSorter.Sort<IEntity>(nodes, edges);
 	}
 
-	private async Task CreateEntities(CancellationToken cancellationToken)
+  private void CheckCreationOrderExists()
+  {
+    if (_creationOrder is null)
+    {
+      throw new InvalidOperationException("Creation order must already exist");
+    }
+  }
+
+  private async Task CreateEntities(EntitiesCreationContext context, CancellationToken cancellationToken)
 	{
-    Debug.Assert(_creationOrder is not null);
+    CheckCreationOrderExists();
     
     foreach (var entity in _creationOrder)
 		{
 			var manager = _managers[entity];
 
-			await manager.CreateEntityAsync(entity, cancellationToken);
+			await manager.CreateEntityAsync(entity, context, cancellationToken);
 		}
 	}
 
-	public async Task CleanAsync(CancellationToken cancellationToken)
+  protected virtual Task EntitiesCreated(EntitiesCreationContext context, CancellationToken cancellationToken)
+    => Task.CompletedTask;
+
+  private async Task CreatedEntities(EntitiesCreationContext context, CancellationToken cancellationToken)
+  {
+    CheckCreationOrderExists();
+
+    foreach (var entity in _creationOrder)
+    {
+      var manager = _managers[entity];
+
+      await manager.CreatedEntityAsync(entity, context, cancellationToken);
+    }
+  }
+
+  public async Task CleanAsync(CancellationToken cancellationToken)
   {
     if (_isDisposed)
     {
@@ -161,15 +194,41 @@ public abstract class Store : IDisposable
       throw new InvalidOperationException($"You can't make cleanup before {nameof(ApplyAsync)} is called");
     }
 
-    Debug.Assert(_creationOrder is not null);
+    var deletingContext = new EntitiesDeletingContext(_entitiesCreationContext?.Items);
+
+    await DeleteEntities(deletingContext, cancellationToken);
+
+    await EntitiesDeleted(deletingContext, cancellationToken);
+
+    await DeletedEntities(deletingContext, cancellationToken);
+  }
+
+  private async Task DeleteEntities(EntitiesDeletingContext context, CancellationToken cancellationToken)
+  {
+    CheckCreationOrderExists();
 
     foreach (var entity in _creationOrder.Reverse())
     {
       var manager = _managers[entity];
 
-      await manager.DeleteEntityAsync(entity, cancellationToken);
+      await manager.DeleteEntityAsync(entity, context, cancellationToken);
     }
   }
+
+  private async Task DeletedEntities(EntitiesDeletingContext context, CancellationToken cancellationToken)
+  {
+    CheckCreationOrderExists();
+
+    foreach (var entity in _creationOrder.Reverse())
+    {
+      var manager = _managers[entity];
+
+      await manager.DeletedEntityAsync(entity, context, cancellationToken);
+    }
+  }
+
+  protected virtual Task EntitiesDeleted(EntitiesDeletingContext context, CancellationToken cancellationToken)
+    => Task.CompletedTask;
 
   protected virtual void Dispose(bool disposing)
   {

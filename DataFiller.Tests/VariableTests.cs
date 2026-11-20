@@ -1,4 +1,4 @@
-﻿using DataFiller.Tests.StorageEntities;
+﻿using DataFiller.Tests.WithExplicitForeignKeys.StorageEntities;
 
 namespace DataFiller.Tests;
 
