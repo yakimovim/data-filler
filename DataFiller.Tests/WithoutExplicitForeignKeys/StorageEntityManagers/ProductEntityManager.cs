@@ -34,7 +34,6 @@ internal class ProductEntityManager : EntityManager<ProductEntity>
     _db.Products.Add(product);
 
     context.Items[entity] = product;
-
   }
 
   public override async Task CreatedAsync(ProductEntity entity, EntitiesCreationContext context, CancellationToken cancellationToken)

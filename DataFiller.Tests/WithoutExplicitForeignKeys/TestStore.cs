@@ -6,33 +6,37 @@ namespace DataFiller.Tests.WithoutExplicitForeignKeys;
 
 internal class TestStore : Store
 {
-  private readonly IServiceProvider _serviceProvider;
+	private readonly IServiceProvider _serviceProvider;
 
-  public TestStore(IServiceProvider serviceProvider)
-  {
-    _serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
-  }
+	public TestStore(IServiceProvider serviceProvider)
+	{
+		_serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
+	}
 
-  protected override EntityManager GetEntityManager(IEntity entity)
-  {
-    Debug.Assert(entity != null);
+	protected override EntityManager GetEntityManager(IEntity entity)
+	{
+		Debug.Assert(entity != null);
 
-    var entityType = entity.GetType();
+		var entityType = entity.GetType();
 
-    var genericEntityManagerType = typeof(EntityManager<>);
+		var genericEntityManagerType = typeof(EntityManager<>);
 
-    var entityManagerType = genericEntityManagerType.MakeGenericType(entityType);
+		var entityManagerType = genericEntityManagerType.MakeGenericType(entityType);
 
-    return (EntityManager) _serviceProvider.GetRequiredService(entityManagerType);
-  }
+		return (EntityManager)_serviceProvider.GetRequiredService(entityManagerType);
+	}
 
-  protected override async Task EntitiesCreated(EntitiesCreationContext context, CancellationToken cancellationToken)
-  {
-    await _serviceProvider.GetRequiredService<StorageContext>().SaveChangesAsync(cancellationToken);
-  }
+	protected override async Task EntitiesCreated(EntitiesCreationContext context, CancellationToken cancellationToken)
+	{
+		var db = _serviceProvider.GetRequiredService<StorageContext>();
 
-  protected override async Task EntitiesDeleted(EntitiesDeletingContext context, CancellationToken cancellationToken)
-  {
-    await _serviceProvider.GetRequiredService<StorageContext>().SaveChangesAsync(cancellationToken);
-  }
+		await db.SaveChangesAsync(cancellationToken);
+	}
+
+	protected override async Task EntitiesDeleted(EntitiesDeletingContext context, CancellationToken cancellationToken)
+	{
+		var db = _serviceProvider.GetRequiredService<StorageContext>();
+
+		await db.SaveChangesAsync(cancellationToken);
+	}
 }
