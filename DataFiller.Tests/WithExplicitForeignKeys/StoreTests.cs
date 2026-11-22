@@ -180,6 +180,35 @@ public class StoreTests : IAsyncLifetime
   }
 
   [Fact]
+  public async Task Bind_ToNotExplicitlyAddedEntity()
+  {
+    // Arrange
+
+    CustomerEntity foreignEntity = new();
+
+    var entity = _store.Create<OrderEntity>();
+
+    entity.CustomerId.Bind(foreignEntity);
+
+    // Act
+
+    await _store.ApplyAsync(_cancellationToken);
+
+    // Assert
+
+    entity.Should().NotBeNull();
+    entity.CustomerId.GetValue().Should().Be(foreignEntity.Id.GetValue());
+
+    var order = await _db.Orders.FindAsync([entity.Id.GetValue()], _cancellationToken);
+
+    order.Should().NotBeNull();
+
+    var customer = await _db.Customers.FindAsync([entity.CustomerId.GetValue()], _cancellationToken);
+
+    customer.Should().NotBeNull();
+  }
+
+  [Fact]
   public async Task ManyEntitiesFromOne()
   {
     // Arrange
@@ -194,7 +223,7 @@ public class StoreTests : IAsyncLifetime
 
     entity.Should().NotBeNull();
 
-    var orderItem = await _db.OrderItems.FindAsync([ entity.Id.GetValue() ], _cancellationToken);
+    var orderItem = await _db.OrderItems.FindAsync([entity.Id.GetValue()], _cancellationToken);
 
     orderItem.Should().NotBeNull();
 
@@ -253,6 +282,8 @@ public class StoreTests : IAsyncLifetime
 
   public ValueTask DisposeAsync()
   {
+    GC.SuppressFinalize(this);
+
     return _scope.DisposeAsync();
   }
 }
