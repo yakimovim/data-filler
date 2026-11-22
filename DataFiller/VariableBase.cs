@@ -4,7 +4,7 @@ namespace DataFiller;
 
 public abstract class VariableBase<TVariableType> : IVariable<TVariableType>
 {
-  protected TVariableType _value = default;
+  protected TVariableType? _value = default;
   protected IBinding<TVariableType>? _binding = null;
 
   public bool IsSet { get; protected set; } = false;
@@ -22,24 +22,24 @@ public abstract class VariableBase<TVariableType> : IVariable<TVariableType>
         throw new InvalidOperationException("Variable is not bound");
       }
 
-      return _binding;
+      return _binding!;
     }
   }
   public virtual TVariableType GetValue()
   {
     if (IsSet)
     {
-      return _value;
+      return _value!;
     }
 
     if (IsBound)
     {
-      return _binding.GetValue();
+      return _binding!.GetValue();
     }
 
     if (IsOptional)
     {
-      return default;
+      return default!;
     }
 
     throw new InvalidOperationException("Value of the variable is not set");

@@ -6,10 +6,10 @@ public abstract class EntitiesPipelineContext
 {
   public Hashtable Items { get; protected set; } = new Hashtable();
 
-  public T Get<T>(object key)
-    => (T)Items[key];
+  public T? Get<T>(object key)
+    => (T?)Items[key];
 
-  public T GetForBinding<T>(IVariable variable)
+  public T? GetForBinding<T>(IVariable variable)
   {
     if (variable is null)
     {
@@ -41,7 +41,7 @@ public class EntitiesInitializationContext : EntitiesPipelineContext { }
 
 public class EntitiesCreationContext : EntitiesPipelineContext
 {
-  public EntitiesCreationContext(Hashtable items)
+  public EntitiesCreationContext(Hashtable? items)
   {
     Items = items ?? new Hashtable();
   }
@@ -49,7 +49,7 @@ public class EntitiesCreationContext : EntitiesPipelineContext
 
 public class EntitiesDeletingContext : EntitiesPipelineContext
 {
-  public EntitiesDeletingContext(Hashtable items)
+  public EntitiesDeletingContext(Hashtable? items)
   {
     Items = items ?? new Hashtable();
   }

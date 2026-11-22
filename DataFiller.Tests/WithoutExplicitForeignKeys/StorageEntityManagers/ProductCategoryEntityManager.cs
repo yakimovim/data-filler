@@ -37,7 +37,7 @@ internal class ProductCategoryEntityManager : EntityManager<ProductCategoryEntit
   {
     var productCategory = context.Get<ProductCategory>(entity);
 
-    entity.Id.Set(productCategory.Id);
+    entity.Id.Set(productCategory!.Id);
   }
 
   public override async Task DeleteAsync(ProductCategoryEntity entity, EntitiesDeletingContext context, CancellationToken cancellationToken)

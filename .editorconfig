@@ -1,0 +1,19 @@
+# Указывает, что это главный файл конфигурации в корне проекта
+root = true
+
+# Правила для всех файлов C#
+[*.cs]
+indent_style = space
+indent_size = 2
+
+# Символ конца строки (crlf для Windows, lf для Linux/macOS)
+end_of_line = crlf
+
+# Удалять лишние пробелы в конце строк при сохранении
+trim_trailing_whitespace = true
+
+# Добавлять пустую строку в конец файла
+insert_final_newline = true
+
+# Переносить открывающую фигурную скобку на новую строку (стиль Allman)
+csharp_new_line_before_open_brace = all

@@ -37,7 +37,7 @@ internal class CustomerEntityManager : EntityManager<CustomerEntity>
   {
     var customer = context.Get<Customer>(entity);
     
-    entity.Id.Set(customer.Id);
+    entity.Id.Set(customer!.Id);
   }
 
   public override async Task DeleteAsync(CustomerEntity entity, EntitiesDeletingContext contextl, CancellationToken cancellationToken)

@@ -4,7 +4,7 @@ namespace DataFiller;
 
 public interface IBinding
 {
-  object GetBoundObject();
+  object? GetBoundObject();
 }
 
 public interface IBinding<out TResultType> : IBinding
@@ -18,7 +18,7 @@ internal class Binding<TBoundObject, TResultType> : IBinding<TResultType>
   private readonly Func<TBoundObject, TResultType> _resultGetter;
 
   private bool _boundObjectObtained = false;
-  private TBoundObject _boundObject;
+  private TBoundObject? _boundObject;
 
   public Binding(
     Func<TBoundObject> boundObjectProvider,
@@ -45,7 +45,7 @@ internal class Binding<TBoundObject, TResultType> : IBinding<TResultType>
 #pragma warning restore S2551
     }
 
-    return _boundObject;
+    return _boundObject!;
   }
 
   public TResultType GetValue()
@@ -53,5 +53,5 @@ internal class Binding<TBoundObject, TResultType> : IBinding<TResultType>
     return _resultGetter(GetBoundObject());
   }
 
-  object IBinding.GetBoundObject() => GetBoundObject();
+  object? IBinding.GetBoundObject() => GetBoundObject();
 }

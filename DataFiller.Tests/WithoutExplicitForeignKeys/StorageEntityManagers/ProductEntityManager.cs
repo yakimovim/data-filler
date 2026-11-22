@@ -40,14 +40,14 @@ internal class ProductEntityManager : EntityManager<ProductEntity>
   {
     var product = context.Get<Product>(entity);
 
-    entity.Id.Set(product.Id);
+    entity.Id.Set(product!.Id);
   }
 
   public override async Task DeleteAsync(ProductEntity entity, EntitiesDeletingContext context, CancellationToken cancellationToken)
   {
     var product = await _db.Products.FindAsync([entity.Id.GetValue()], cancellationToken);
 
-    if (product != null) 
+    if (product != null)
     {
       _db.Products.Remove(product);
     }

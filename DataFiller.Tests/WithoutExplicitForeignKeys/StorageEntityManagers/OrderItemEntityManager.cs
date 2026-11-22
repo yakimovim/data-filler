@@ -40,7 +40,7 @@ internal class OrderItemEntityManager : EntityManager<OrderItemEntity>
   {
     var orderItem = context.Get<OrderItem>(entity);
 
-    entity.Id.Set(orderItem.Id);
+    entity.Id.Set(orderItem!.Id);
   }
 
   public override async Task DeleteAsync(OrderItemEntity entity, EntitiesDeletingContext context, CancellationToken cancellationToken)

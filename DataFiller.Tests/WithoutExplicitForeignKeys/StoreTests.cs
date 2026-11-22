@@ -142,7 +142,7 @@ public class StoreTests : IAsyncLifetime
     var order = await _db.Orders.FindAsync([entity.Id.GetValue()], _cancellationToken);
 
     order.Should().NotBeNull();
-    order.Customer.Id.Should().Be(entity.CustomerId.GetValue());
+    order.Customer!.Id.Should().Be(entity.CustomerId.GetValue());
     order.Date.Should().Be(entity.Date.GetValue());
 
     var customer = await _db.Customers.FindAsync([entity.CustomerId.GetValue()], _cancellationToken);
@@ -226,7 +226,7 @@ public class StoreTests : IAsyncLifetime
 
     var order = orderItem.Order;
 
-    var customer = order.Customer;
+    var customer = order!.Customer;
 
     // Act
 
