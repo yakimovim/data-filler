@@ -37,11 +37,13 @@ namespace DataFiller.Tests
 
       WithExplicitForeignKeys.Registrator.RegisteredServices(collection);
       WithoutExplicitForeignKeys.Registrator.RegisteredServices(collection);
+      Loops.Registrator.RegisteredServices(collection);
 
       var serviceProvider = collection.BuildServiceProvider();
 
       WithExplicitForeignKeys.Registrator.InitializeServices(serviceProvider);
       WithoutExplicitForeignKeys.Registrator.InitializeServices(serviceProvider);
+      Loops.Registrator.InitializeServices(serviceProvider);
 
       return serviceProvider;
     }
