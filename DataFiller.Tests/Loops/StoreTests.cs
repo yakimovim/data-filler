@@ -81,13 +81,14 @@ public class StoreTests : IAsyncLifetime
 
     // Assert
 
-    var assertion = await action.Should().ThrowAsync<CycleException<IEntity>>();
+    var assertion = await action.Should().ThrowAsync<EntitiesCycleException>();
 
     var exception = assertion.Subject.SingleOrDefault();
 
     exception.Should().NotBeNull();
 
-    exception.CycleItems.Should().BeEquivalentTo([entity, entity]);
+    exception.CycleItems.Select(i => i.Entity).Should().BeEquivalentTo([entity, entity]);
+    exception.CycleItems.Select(i => i.Variable).Should().BeEquivalentTo([entity.ParentId, entity.ParentId]);
   }
 
   [Fact]
@@ -107,13 +108,14 @@ public class StoreTests : IAsyncLifetime
 
     // Assert
 
-    var assertion = await action.Should().ThrowAsync<CycleException<IEntity>>();
+    var assertion = await action.Should().ThrowAsync<EntitiesCycleException>();
 
     var exception = assertion.Subject.SingleOrDefault();
 
     exception.Should().NotBeNull();
 
-    exception.CycleItems.Should().BeEquivalentTo([entity1, entity2, entity1]);
+    exception.CycleItems.Select(i => i.Entity).Should().BeEquivalentTo([entity1, entity2, entity1]);
+    exception.CycleItems.Select(i => i.Variable).Should().BeEquivalentTo([entity1.ParentId, entity2.ParentId, entity1.ParentId]);
   }
 
   public async ValueTask InitializeAsync()

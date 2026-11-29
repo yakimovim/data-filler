@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace DataFiller;
 
-public class CycleException<T> : Exception
+internal class CycleException<T> : Exception
 {
 	public CycleException(IReadOnlyCollection<T> cycleItems)
 	{

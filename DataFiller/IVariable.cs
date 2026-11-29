@@ -2,6 +2,7 @@
 
 public interface IVariable
 {
+  string? Name { get; }
   bool IsBound { get; }
   IBinding Binding { get; }
 }

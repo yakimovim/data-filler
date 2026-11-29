@@ -11,6 +11,8 @@ public abstract class VariableBase<TVariableType> : IVariable<TVariableType>
 
   protected virtual bool IsOptional { get; } = false;
 
+  public string? Name { get; protected set; }
+
   public bool IsBound { get; protected set; } = false;
 
   public IBinding Binding
@@ -25,6 +27,12 @@ public abstract class VariableBase<TVariableType> : IVariable<TVariableType>
       return _binding!;
     }
   }
+
+  protected VariableBase(string? name = null)
+  {
+    Name = name;
+  }
+
   public virtual TVariableType GetValue()
   {
     if (IsSet)
@@ -64,6 +72,8 @@ public abstract class VariableBase<TVariableType> : IVariable<TVariableType>
 
 public abstract class BindableVariable<TVariableType> : VariableBase<TVariableType>
 {
+  protected BindableVariable(string? name = null) : base(name) { }
+
   public void Bind(IBinding<TVariableType> binding)
   {
     if (binding is null)
@@ -91,13 +101,19 @@ public abstract class BindableVariable<TVariableType> : VariableBase<TVariableTy
   }
 }
 
-public class AutoVariable<TVariableType> : VariableBase<TVariableType> 
-{ }
+public class AutoVariable<TVariableType> : VariableBase<TVariableType>
+{
+  public AutoVariable(string? name = null) : base(name) { }
+}
 
 public class Variable<TVariableType> : BindableVariable<TVariableType>
-{ }
+{
+  public Variable(string? name = null) : base(name) { }
+}
 
 public class OptionalVariable<TVariableType> : BindableVariable<TVariableType>
 {
   protected override bool IsOptional => true;
+
+  public OptionalVariable(string? name = null) : base(name) { }
 }

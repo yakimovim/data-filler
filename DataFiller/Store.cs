@@ -146,7 +146,37 @@ public abstract class Store : IDisposable
       )
     );
 
-    return TopologicalSorter.Sort<IEntity>(nodes, edges);
+    try
+    {
+      return TopologicalSorter.Sort<IEntity>(nodes, edges);
+    }
+    catch (CycleException<IEntity> ex)
+    {
+      throw ConstructEntitiesCycleException(ex);
+    }
+  }
+
+  private static EntitiesCycleException ConstructEntitiesCycleException(CycleException<IEntity> ex)
+  {
+    var cycle = new LinkedList<EntityWithVariable>();
+
+    var cycleItems = ex.CycleItems.ToArray();
+
+    for(int i = 0; i < cycleItems.Length - 1; i++)
+    {
+      var entity = cycleItems[i];
+      var nextEntity = cycleItems[i + 1];
+
+      var boundVariables = entity.GetVariables().Where(v => v.IsBound);
+
+      var boundWithNextVariable = boundVariables.First(v => object.Equals(nextEntity, v.Binding.GetBoundObject()));
+
+      cycle.AddLast(new EntityWithVariable(entity, boundWithNextVariable));
+    }
+
+    cycle.AddLast(cycle.First.Value);
+
+    return new EntitiesCycleException(cycle);
   }
 
   [MemberNotNull(nameof(_creationOrder))]
