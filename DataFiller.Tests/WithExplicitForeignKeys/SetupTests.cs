@@ -42,7 +42,7 @@ public class SetupTests
     var order = new Order { Customer = customer, Date = DateTimeOffset.Now };
     db.Orders.Add(order);
 
-    var orderItem = new OrderItem { Order = order, Product = product, Number = 5 };
+    var orderItem = new OrderItem { Order = order, Product = product, Quantity = 5 };
     db.OrderItems.Add(orderItem);
 
     await db.SaveChangesAsync(TestContext.Current.CancellationToken);

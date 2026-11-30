@@ -12,5 +12,5 @@ public class OrderItem
   public int ProductId { get; set; }
   [ForeignKey(nameof(ProductId))]
   public Product Product { get; set; } = null!;
-  public int Number { get; set; }
+  public int Quantity { get; set; }
 }

@@ -16,7 +16,7 @@ internal class OrderItemEntityManager : EntityManager<OrderItemEntity>
   {
     entity.OrderId.BindIfNecessary(new OrderEntity());
     entity.ProductId.BindIfNecessary(new ProductEntity());
-    entity.Number.SetIfNecessary(1);
+    entity.Quantity.SetIfNecessary(1);
   }
 
   public override async Task CreateAsync(OrderItemEntity entity, EntitiesCreationContext context, CancellationToken cancellationToken)
@@ -25,7 +25,7 @@ internal class OrderItemEntityManager : EntityManager<OrderItemEntity>
     {
       OrderId = entity.OrderId.GetValue(),
       ProductId = entity.ProductId.GetValue(),
-      Number = entity.Number.GetValue(),
+      Quantity = entity.Quantity.GetValue(),
     };
 
     _db.OrderItems.Add(orderItem);
