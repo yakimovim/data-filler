@@ -357,3 +357,28 @@ productEntity.CategoryId.Bind(productCategoryEntity);
 ```
 
 After that Data Filler will take care about actual order of creation of your entities in the database.
+
+One more thing about binding. We sad that in order to make your store now about entities you should use `Create` method:
+
+```cs
+var productEntity = store.Create<ProductEntity>();
+```
+
+or `Add` method:
+
+```cs
+var productEntity = new ProductEntity();
+
+store.Add(productEntity);
+```
+
+But it is not necessary for entities which passed to binding methods:
+
+```cs
+var productCategoryEntity = new ProductCategoryEntity();
+
+var productEntity = store.Create<ProductEntity>();
+productEntity.Bind(productCategoryEntity);
+```
+
+Data Filler understands that all bound entities must be created as well.
