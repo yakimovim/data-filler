@@ -287,3 +287,73 @@ entity.CustomerId.BindIfNecessary(new CustomerEntity());
 ```
 
 It does the magic.
+
+## Variables
+
+Let's take a closer look at so called variable. When we create our entities we make properties with different types:
+
+```cs
+internal class ProductEntity : IEntity
+{
+  public AutoVariable<int> Id { get; set; } = new();
+  public Variable<string> Name { get; set; } = new();
+  public OptionalVariable<int?> CategoryId { get; set; } = new();
+  public Variable<decimal> Price { get; set; } = new();
+
+  public IEnumerable<IVariable> GetVariables()
+  {
+    yield return Id;
+    yield return Name;
+    yield return CategoryId;
+    yield return Price;
+  }
+}
+```
+
+These types are not just simple .NET types like we use for Entity Framework entities. Here we use different variable types: `AutoVariable<T>`, `Variable<T>` and `OptionalVariable<T>`. Let's discuss them.
+
+In general we can say that all columns of database tables can be of three types. First of them is autoincremet columns. We never set values for these columns, database does it for us. Second type is usual columns that contain some values. We must set values for this columns when we create or update a record. And the third type is optional columns. We also may set values for these columns. But if we don't do it, these values will be NULL.
+
+So use `AutoVariable<T>` for autoincrement columns, `Variable<T>` for non-nullable and `OptionalVariable<T>` for nullable columns.
+
+All variables have `Set` and `SetIfNecessary` methods. They are used to set value of the variable. But `Set` methods sets the value unconditionally. `SetIfNecessary` sets value only if it was not already set. Usually you use `Set` methods in your tests and `SetIfNecessary` methods in `InitializeAsync` of your entity manager. `SetIfNecessary` makes sure you will not override the value you've set in test with default value from entity manager.
+
+But there is one more way to set value of variable. I'm talking about binding.
+
+## Binding
+
+In databases we can use concept of foreign keys. It means that the value of some column must be equal to the value of key column from some other table. In Data Filler we can express this relationship using binding. One can bind value of some variable with the value of another variable of another entity using `Bind` and `BindIfNecessary` methods. The difference between them is the same as between `Set` and `SetIfNecessary`. Usually you use `Bing` in tests and `BindIfNecessary` in entity managers.
+
+The basic way to bind variable is the following:
+
+```cs
+productEntity.CategoryId.Bind(productCategoryEntity, x => x.Id.GetValue());
+```
+
+The first parameter is entity to which you want to bind. Second parameter explains how to get required value from the bond entity.
+
+But there is a way to somplify this case. We usually use primary key of entity as a source of value from bound object. So all we need is to say how to get this primary key. In order to do it we must implement interface `IKeyedEntity<T>`:
+
+```cs
+internal class ProductCategoryEntity : IEntity, IKeyedEntity<int>
+{
+  public AutoVariable<int> Id { get; } = new();
+  public Variable<string> Name { get; } = new();
+
+  public int GetKeyValue() => Id.GetValue();
+
+  public IEnumerable<IVariable> GetVariables()
+  {
+    yield return Id;
+    yield return Name;
+  }
+}
+```
+
+This interface defines single method `GetKeyValue`. If bound object implements this interface and if type returned by `GetKeyValue` method equals to the type of target variable, we can use simpler form of binding:
+
+```cs
+productEntity.CategoryId.Bind(productCategoryEntity);
+```
+
+After that Data Filler will take care about actual order of creation of your entities in the database.
