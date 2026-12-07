@@ -26,14 +26,14 @@ internal class TestStore : Store
     return (EntityManager)_serviceProvider.GetRequiredService(entityManagerType);
   }
 
-  protected override async Task EntitiesCreated(EntitiesCreationContext context, CancellationToken cancellationToken)
+  protected override async Task OnEntitiesCreatedAsync(EntitiesCreationContext context, CancellationToken cancellationToken)
   {
     var db = _serviceProvider.GetRequiredService<StorageContext>();
 
     await db.SaveChangesAsync(cancellationToken);
   }
 
-  protected override async Task EntitiesDeleted(EntitiesDeletingContext context, CancellationToken cancellationToken)
+  protected override async Task OnEntitiesDeletedAsync(EntitiesDeletingContext context, CancellationToken cancellationToken)
   {
     var db = _serviceProvider.GetRequiredService<StorageContext>();
 

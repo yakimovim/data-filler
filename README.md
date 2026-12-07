@@ -382,3 +382,185 @@ productEntity.Bind(productCategoryEntity);
 ```
 
 Data Filler understands that all bound entities must be created as well.
+
+## Usage of contexts
+
+Entity Framework gives us several ways to express relations between different entities. On of them is through explicit foreign keys:
+
+```cs
+public class OrderItem
+{
+  [Key, DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+  public int Id { get; set; }
+  public long OrderId { get; set; } // Forein key to Order
+  public int ProductId { get; set; } // Forein key to Product
+  public int Quantity { get; set; }
+}
+```
+
+But there is another possibility. One can use navigation properties without explicit foreign keys at all:
+
+```cs
+public class OrderItem
+{
+  [Key, DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+  public int Id { get; set; }
+  public Order? Order { get; set; } = null!;
+  public Product? Product { get; set; } = null!;
+  public int Quantity { get; set; }
+}
+```
+
+In this case, we just configure our connections in the `OnModelCreating` method of`DbContext`:
+
+```cs
+modelBuilder.Entity<Order>()
+  .HasMany(o => o.Items)
+  .WithOne(i => i.Order)
+  .HasForeignKey("OrderId")
+  .IsRequired();
+
+modelBuilder.Entity<OrderItem>()
+  .HasOne(o => o.Product)
+  .WithOne()
+  .HasForeignKey<OrderItem>("ProductId")
+  .IsRequired();
+```
+
+But here we have a problem. Our Data Filler entity mimics the structure of our database:
+
+```cs
+internal class OrderItemEntity : IEntity, IKeyedEntity<int>
+{
+  public AutoVariable<int> Id { get; set; } = new();
+  public Variable<long> OrderId { get; set; } = new();
+  public Variable<int> ProductId { get; set; } = new();
+  public Variable<int> Quantity { get; set; } = new();
+
+  public int GetKeyValue() => Id.GetValue();
+
+  public IEnumerable<IVariable> GetVariables()
+  {
+    yield return Id;
+    yield return OrderId;
+    yield return ProductId;
+    yield return Quantity;
+  }
+}
+```
+
+Consider entity manager for this entity:
+
+```cs
+internal class OrderItemEntityManager : EntityManager<OrderItemEntity>
+{
+  private readonly StorageContext _db;
+
+  public OrderItemEntityManager(StorageContext db)
+  {
+    _db = db ?? throw new ArgumentNullException(nameof(db));
+  }
+
+  public override async Task InitializeAsync(OrderItemEntity entity, EntitiesInitializationContext context, CancellationToken cancellationToken)
+  {
+    entity.OrderId.BindIfNecessary(new OrderEntity());
+    entity.ProductId.BindIfNecessary(new ProductEntity());
+    entity.Quantity.SetIfNecessary(1);
+  }
+
+  public override async Task CreateAsync(OrderItemEntity entity, EntitiesCreationContext context, CancellationToken cancellationToken)
+  {
+    OrderItem orderItem = new()
+    {
+      Order = ...,
+      Product = ...,
+      Quantity = entity.Quantity.GetValue(),
+    };
+
+    _db.OrderItems.Add(orderItem);
+
+    await _db.SaveChangesAsync(cancellationToken);
+
+    entity.Id.Set(orderItem.Id);
+  }
+
+  ...
+```
+
+Where do we take values for `Product` and `Order` from? Here contexts come to help. Each method of `EntityManager<T>` has parameter `context`. These are objects and they have `Items` property of type `Hashtable`. We just need to put in this storage required items.
+
+In our case, we need product and order Entity Framework items. We'll put them into the storage in the code of corresponding entity managers:
+
+```cs
+internal class ProductEntityManager : EntityManager<ProductEntity>
+{
+  public override async Task CreateAsync(ProductEntity entity, EntitiesCreationContext context, CancellationToken cancellationToken)
+  {
+    Product product = new() { ... };
+
+    _db.Products.Add(product);
+
+    await _db.SaveChangesAsync(cancellationToken);
+
+    context.Items[entity] = product;
+
+    entity.Id.Set(product.Id);
+  }
+}
+
+internal class OrderEntityManager : EntityManager<OrderEntity>
+{
+  public override async Task CreateAsync(OrderEntity entity, EntitiesCreationContext context, CancellationToken cancellationToken)
+  {
+    Order order = new() { ... };
+
+    _db.Orders.Add(order);
+
+    await _db.SaveChangesAsync(cancellationToken);
+
+    context.Items[entity] = order;
+
+    entity.Id.Set(order.Id);
+  }
+}
+```
+
+Now we just can extract the stored values where we need them:
+
+```cs
+internal class OrderItemEntityManager : EntityManager<OrderItemEntity>
+{
+  public override async Task CreateAsync(OrderItemEntity entity, EntitiesCreationContext context, CancellationToken cancellationToken)
+  {
+    var order = context.GetForBinding<Order>(entity.OrderId);
+    var product = context.GetForBinding<Product>(entity.ProductId);
+
+    OrderItem orderItem = new()
+    {
+      Order = order,
+      Product = product,
+      Quantity = entity.Quantity.GetValue(),
+    };
+
+    _db.OrderItems.Add(orderItem);
+
+    await _db.SaveChangesAsync(cancellationToken);
+
+    context.Items[entity] = orderItem;
+
+    entity.Id.Set(orderItem.Id);
+  }
+}
+```
+
+Here we use `GetForBinding` helper method of context. It extracts from `Items` table specific value. The key for this value is the object bound to variable passed as a parameter to the `GetForBinding` method. Very roughly one may think that
+
+```cs
+var obj = context.GetForBinding<TType>(entity.Variable);
+```
+
+is the same as
+
+```cs
+var obj = (TType) context.Items[entity.Variable.Binding.GetBoundObject()];
+```

@@ -1,4 +1,5 @@
 ﻿using System.Collections;
+using System.Collections.Generic;
 
 namespace DataFiller;
 
@@ -41,16 +42,22 @@ public class EntitiesInitializationContext : EntitiesPipelineContext { }
 
 public class EntitiesCreationContext : EntitiesPipelineContext
 {
-  public EntitiesCreationContext(Hashtable? items)
+  public EntitiesCreationContext(IReadOnlyList<IEntity> entitiesCreationOrder, Hashtable? items)
   {
     Items = items ?? new Hashtable();
+    EntitiesCreationOrder = entitiesCreationOrder ?? throw new System.ArgumentNullException(nameof(entitiesCreationOrder));
   }
+
+  public IReadOnlyList<IEntity> EntitiesCreationOrder { get; }
 }
 
 public class EntitiesDeletingContext : EntitiesPipelineContext
 {
-  public EntitiesDeletingContext(Hashtable? items)
+  public EntitiesDeletingContext(IReadOnlyList<IEntity> entitiesCreationOrder, Hashtable? items)
   {
     Items = items ?? new Hashtable();
+    EntitiesCreationOrder = entitiesCreationOrder ?? throw new System.ArgumentNullException(nameof(entitiesCreationOrder));
   }
+
+  public IReadOnlyList<IEntity> EntitiesCreationOrder { get; }
 }

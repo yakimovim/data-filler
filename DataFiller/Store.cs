@@ -78,18 +78,30 @@ public abstract class Store : IDisposable
 
     var initializationContext = new EntitiesInitializationContext();
 
+    await OnEntitiesInitializingAsync(initializationContext, cancellationToken);
+
     await InitializeEntities(initializationContext, cancellationToken);
+
+    await OnEntitiesInitializedAsync(initializationContext, cancellationToken);
 
     _creationOrder = GetCreationOrder();
 
-    _entitiesCreationContext = new EntitiesCreationContext(initializationContext.Items);
+    _entitiesCreationContext = new EntitiesCreationContext(
+      _creationOrder.ToArray(),
+      initializationContext.Items
+    );
+
+    await OnEntitiesCreatingAsync(_entitiesCreationContext, cancellationToken);
 
     await CreateEntities(_entitiesCreationContext, cancellationToken);
 
-    await EntitiesCreated(_entitiesCreationContext, cancellationToken);
+    await OnEntitiesCreatedAsync(_entitiesCreationContext, cancellationToken);
 
     await CreatedEntities(_entitiesCreationContext, cancellationToken);
   }
+
+  protected virtual Task OnEntitiesInitializingAsync(EntitiesInitializationContext initializationContext, CancellationToken cancellationToken)
+    => Task.CompletedTask;
 
   private async Task InitializeEntities(
     EntitiesInitializationContext context,
@@ -134,6 +146,9 @@ public abstract class Store : IDisposable
     }
 
   }
+
+  protected virtual Task OnEntitiesInitializedAsync(EntitiesInitializationContext initializationContext, CancellationToken cancellationToken)
+    => Task.CompletedTask;
 
   private IEnumerable<IEntity> GetCreationOrder()
   {
@@ -188,6 +203,9 @@ public abstract class Store : IDisposable
     }
   }
 
+  protected virtual Task OnEntitiesCreatingAsync(EntitiesCreationContext initializationContext, CancellationToken cancellationToken)
+    => Task.CompletedTask;
+
   private async Task CreateEntities(EntitiesCreationContext context, CancellationToken cancellationToken)
   {
     CheckCreationOrderExists();
@@ -200,7 +218,7 @@ public abstract class Store : IDisposable
     }
   }
 
-  protected virtual Task EntitiesCreated(EntitiesCreationContext context, CancellationToken cancellationToken)
+  protected virtual Task OnEntitiesCreatedAsync(EntitiesCreationContext context, CancellationToken cancellationToken)
     => Task.CompletedTask;
 
   private async Task CreatedEntities(EntitiesCreationContext context, CancellationToken cancellationToken)
@@ -226,14 +244,22 @@ public abstract class Store : IDisposable
       throw new InvalidOperationException($"You can't make cleanup before {nameof(ApplyAsync)} is called");
     }
 
-    var deletingContext = new EntitiesDeletingContext(_entitiesCreationContext?.Items);
+    var deletingContext = new EntitiesDeletingContext(
+      _creationOrder.ToArray(),
+      _entitiesCreationContext?.Items
+    );
+
+    await OnEntitiesDeletingAsync(deletingContext, cancellationToken);
 
     await DeleteEntities(deletingContext, cancellationToken);
 
-    await EntitiesDeleted(deletingContext, cancellationToken);
+    await OnEntitiesDeletedAsync(deletingContext, cancellationToken);
 
     await DeletedEntities(deletingContext, cancellationToken);
   }
+
+  protected virtual Task OnEntitiesDeletingAsync(EntitiesDeletingContext deletingContext, CancellationToken cancellationToken)
+    => Task.CompletedTask;
 
   private async Task DeleteEntities(EntitiesDeletingContext context, CancellationToken cancellationToken)
   {
@@ -259,7 +285,7 @@ public abstract class Store : IDisposable
     }
   }
 
-  protected virtual Task EntitiesDeleted(EntitiesDeletingContext context, CancellationToken cancellationToken)
+  protected virtual Task OnEntitiesDeletedAsync(EntitiesDeletingContext context, CancellationToken cancellationToken)
     => Task.CompletedTask;
 
   protected virtual void Dispose(bool disposing)
