@@ -98,6 +98,8 @@ public abstract class Store : IDisposable
     await OnEntitiesCreatedAsync(_entitiesCreationContext, cancellationToken);
 
     await CreatedEntities(_entitiesCreationContext, cancellationToken);
+
+    await OnAppliedAsync(_entitiesCreationContext, cancellationToken);
   }
 
   protected virtual Task OnEntitiesInitializingAsync(EntitiesInitializationContext initializationContext, CancellationToken cancellationToken)
@@ -233,6 +235,9 @@ public abstract class Store : IDisposable
     }
   }
 
+  protected virtual Task OnAppliedAsync(EntitiesCreationContext entitiesCreationContext, CancellationToken cancellationToken)
+    => Task.CompletedTask;
+
   public async Task CleanAsync(CancellationToken cancellationToken)
   {
     if (_isDisposed)
@@ -256,6 +261,8 @@ public abstract class Store : IDisposable
     await OnEntitiesDeletedAsync(deletingContext, cancellationToken);
 
     await DeletedEntities(deletingContext, cancellationToken);
+
+    await OnCleanedAsync(deletingContext, cancellationToken);
   }
 
   protected virtual Task OnEntitiesDeletingAsync(EntitiesDeletingContext deletingContext, CancellationToken cancellationToken)
@@ -284,6 +291,9 @@ public abstract class Store : IDisposable
       await manager.DeletedEntityAsync(entity, context, cancellationToken);
     }
   }
+
+  protected virtual Task OnCleanedAsync(EntitiesDeletingContext deletingContext, CancellationToken cancellationToken)
+  => Task.CompletedTask;
 
   protected virtual Task OnEntitiesDeletedAsync(EntitiesDeletingContext context, CancellationToken cancellationToken)
     => Task.CompletedTask;
