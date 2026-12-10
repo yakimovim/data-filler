@@ -168,7 +168,7 @@ public class StoreTests : IAsyncLifetime
     // Assert
 
     entity.Should().NotBeNull();
-    entity.CustomerId.GetValue().Should().Be(foreignEntity.Id.GetValue());
+    entity.CustomerId.GetValue().Should().Be(foreignEntity.IdVar.GetValue());
 
     var order = await _db.Orders.FindAsync([entity.Id.GetValue()], _cancellationToken);
 
@@ -197,7 +197,7 @@ public class StoreTests : IAsyncLifetime
     // Assert
 
     entity.Should().NotBeNull();
-    entity.CustomerId.GetValue().Should().Be(foreignEntity.Id.GetValue());
+    entity.CustomerId.GetValue().Should().Be(foreignEntity.IdVar.GetValue());
 
     var order = await _db.Orders.FindAsync([entity.Id.GetValue()], _cancellationToken);
 
@@ -267,6 +267,30 @@ public class StoreTests : IAsyncLifetime
     (await _db.Products.AnyAsync(e => e.Id == product!.Id, _cancellationToken)).Should().BeFalse();
     (await _db.Orders.AnyAsync(e => e.Id == order.Id, _cancellationToken)).Should().BeFalse();
     (await _db.Customers.AnyAsync(e => e.Id == customer!.Id, _cancellationToken)).Should().BeFalse();
+  }
+
+  [Fact]
+  public async Task SimpleProperties()
+  {
+    // Arrange
+
+    var customerEntity = _store.Add(
+      new CustomerEntity
+      {
+        Name = "Test",
+      }
+    );
+
+    // Act
+
+    await _store.ApplyAsync(_cancellationToken);
+
+    // Assert
+
+    var customer = await _db.Customers.FindAsync([customerEntity.Id], _cancellationToken);
+
+    customer.Should().NotBeNull();
+    customer.Name.Should().Be(customerEntity.Name);
   }
 
   public async ValueTask InitializeAsync()

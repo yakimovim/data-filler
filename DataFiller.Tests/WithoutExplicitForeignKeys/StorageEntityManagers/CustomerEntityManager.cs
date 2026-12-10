@@ -17,14 +17,14 @@ internal class CustomerEntityManager : EntityManager<CustomerEntity>
   {
     var faker = new Faker();
 
-    entity.Name.SetIfNecessary(faker.Person.UserName);
+    entity.NameVar.SetIfNecessary(faker.Person.UserName);
   }
 
   public override async Task CreateAsync(CustomerEntity entity, EntitiesCreationContext context, CancellationToken cancellationToken)
   {
     Customer customer = new()
     {
-      Name = entity.Name.GetValue(),
+      Name = entity.NameVar.GetValue(),
     };
 
     _db.Customers.Add(customer);
@@ -37,12 +37,12 @@ internal class CustomerEntityManager : EntityManager<CustomerEntity>
   {
     var customer = context.Get<Customer>(entity);
     
-    entity.Id.Set(customer!.Id);
+    entity.IdVar.Set(customer!.Id);
   }
 
   public override async Task DeleteAsync(CustomerEntity entity, EntitiesDeletingContext contextl, CancellationToken cancellationToken)
   {
-    var customer = await _db.Customers.FindAsync([entity.Id.GetValue()], cancellationToken);
+    var customer = await _db.Customers.FindAsync([entity.IdVar.GetValue()], cancellationToken);
 
     if (customer != null) 
     {

@@ -320,6 +320,8 @@ All variables have `Set` and `SetIfNecessary` methods. They are used to set valu
 
 But there is one more way to set value of variable. I'm talking about binding.
 
+<a id="binding"></a>
+
 ## Binding
 
 In databases we can use concept of foreign keys. It means that the value of some column must be equal to the value of key column from some other table. In Data Filler we can express this relationship using binding. One can bind value of some variable with the value of another variable of another entity using `Bind` and `BindIfNecessary` methods. The difference between them is the same as between `Set` and `SetIfNecessary`. Usually you use `Bing` in tests and `BindIfNecessary` in entity managers.
@@ -689,3 +691,101 @@ sequenceDiagram
   Note over Store: OnCleanedAsync
   Store->>Client:
 ```
+
+## Convenience properties
+
+Usually we define our model this way:
+
+```cs
+internal class CustomerEntity : IEntity, IKeyedEntity<long>
+{
+  public AutoVariable<long> Id { get; set; } = new();
+  public Variable<string> Name { get; set; } = new();
+
+  public long GetKeyValue() => Id.GetValue();
+
+  public IEnumerable<IVariable> GetVariables()
+  {
+    yield return Id;
+    yield return Name;
+  }
+}
+```
+
+And we use it in tests like this:
+
+```cs
+[Fact]
+public void SomeTest()
+{
+  var customerEntity = new CustomerEntity();
+  customerEntity.Name.Set("John");
+
+  _store.Add(customerEntity);
+
+  ...
+
+  var customer = _db.Customers.Find(customerEntity.Id.GetValue());
+
+  Assert.Equal(customerEntity.Name.GetValue(), customer.Name);
+}
+```
+
+This usage of `Set` and `GetValue` methods looks a little bit awkward. But we can do better. Let's just define usual properties:
+
+```cs
+internal class CustomerEntity : IEntity, IKeyedEntity<long>
+{
+  public AutoVariable<long> IdVar { get; set; } = new();
+  public Variable<string> NameVar { get; set; } = new();
+
+  public long Id
+  {
+    get { return IdVar.GetValue(); }
+  }
+
+  public string Name
+  {
+    get { return NameVar.GetValue(); }
+    set { NameVar.Set(value); }
+  }
+
+  public long GetKeyValue() => IdVar.GetValue();
+
+  public IEnumerable<IVariable> GetVariables()
+  {
+    yield return IdVar;
+    yield return NameVar;
+  }
+}
+```
+
+In this case, we can write our tests simpler:
+
+```cs
+[Fact]
+public async Task SomeTest()
+{
+  // Arrange
+
+  var customerEntity = _store.Add(
+    new CustomerEntity
+    {
+      Name = "Test",
+    }
+  );
+
+  // Act
+
+  await _store.ApplyAsync(_cancellationToken);
+
+  // Assert
+
+  var customer = await _db.Customers.FindAsync([customerEntity.Id], _cancellationToken);
+
+  customer.Should().NotBeNull();
+  customer.Name.Should().Be(customerEntity.Name);
+}
+```
+
+If you Data Filler entities and managers are in a separate assembly, you can even hide variables from your tests by making them internal. But in this case, you'll not be able to use [binding functionality](#binding).
