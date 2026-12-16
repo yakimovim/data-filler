@@ -13,8 +13,7 @@ public class StorageContext : DbContext
   protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
   {
     optionsBuilder
-      .UseSqlite("Data Source=testWithoutExplicitForeignKeys.db")
-      .LogTo(Console.WriteLine);
+      .UseSqlite("Data Source=testWithoutExplicitForeignKeys.db");
   }
 
   protected override void OnModelCreating(ModelBuilder modelBuilder)
