@@ -1,6 +1,7 @@
 using Cake.Common.IO;
 using Cake.Common.Tools.DotNet;
 using Cake.Common.Tools.DotNet.Build;
+using Cake.Common.Tools.DotNet.Pack;
 using Cake.Common.Tools.DotNet.Restore;
 using Cake.Common.Tools.DotNet.Test;
 using Cake.Core;
@@ -130,10 +131,32 @@ public sealed class TestsTask : FrostingTask<BuildContext>
   }
 }
 
+
+[TaskName("Pack")]
+[IsDependentOn(typeof(TestsTask))]
+public sealed class PackTask : FrostingTask<BuildContext>
+{
+  public override void Run(BuildContext context)
+  {
+    context.DotNetPack(
+      context.RootDirectory + context.Directory("DataFiller") + context.File("DataFiller.csproj"),
+      new DotNetPackSettings
+      {
+        Configuration = context.MsBuildConfiguration,
+        IncludeSource = false,
+        IncludeSymbols = false,
+        NoRestore = true,
+        NoBuild = true,
+        Verbosity = context.Verbosity,
+        OutputDirectory = context.OutputDirectory
+      });
+  }
+}
+
 [TaskName("Default")]
 [TaskDescription("Build pipeline")]
 [IsDependentOn(typeof(InfoTask))]
-[IsDependentOn(typeof(TestsTask))]
+[IsDependentOn(typeof(PackTask))]
 public class DefaultTask : FrostingTask
 {
 }

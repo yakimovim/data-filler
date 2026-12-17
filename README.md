@@ -789,3 +789,9 @@ public async Task SomeTest()
 ```
 
 If you Data Filler entities and managers are in a separate assembly, you can even hide variables from your tests by making them internal. But in this case, you'll not be able to use [binding functionality](#binding).
+
+## Acknowledgments
+
+Icon for the package is taken from Flaticon:
+
+<a href="https://www.flaticon.com/free-icons/database" title="database icons">Database icons created by The Chohans Brand - Flaticon</a>

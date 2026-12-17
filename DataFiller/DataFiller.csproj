@@ -6,6 +6,26 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+	<PropertyGroup>
+		<Version>1.0.0</Version>
+		<AssemblyVersion>$(Version).0</AssemblyVersion>
+		<AssemblyFileVersion>$(Version).0</AssemblyFileVersion>
+		<Authors>Ivan Yakimov</Authors>
+		<Description>This package simplifies filling of database with data for tests.</Description>
+		<PackageLicenseExpression>MIT</PackageLicenseExpression>
+		<PackageIcon>database.png</PackageIcon>
+		<PackageProjectUrl>https://github.com/yakimovim/data-filler</PackageProjectUrl>
+		<RepositoryUrl>https://github.com/yakimovim/data-filler</RepositoryUrl>
+		<PackageTags>data database test filler</PackageTags>
+		<PackageReadmeFile>README.md</PackageReadmeFile>
+		<SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<None Include="..\database.png" Pack="true" PackagePath="\" />
+		<None Include="..\README.md" Pack="true" PackagePath="\" />
+	</ItemGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="DataFiller.Tests" />
   </ItemGroup>
