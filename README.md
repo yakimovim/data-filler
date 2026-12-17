@@ -1,3 +1,5 @@
+[![Build status](https://ci.appveyor.com/api/projects/status/rvg0kx3lrdv5fwo8/branch/master?svg=true)](https://ci.appveyor.com/project/IvanIakimov/data-filler/branch/master)
+
 # Data Filler
 
 This is a NuGet package that simplifies creation of data in database for your integration tests.
