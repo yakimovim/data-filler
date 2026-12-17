@@ -9,7 +9,6 @@ using Cake.Core.IO;
 using Cake.Frosting;
 using System;
 using System.IO;
-using System.Threading.Tasks;
 
 public static class Program
 {
@@ -53,7 +52,7 @@ public class BuildContext : FrostingContext
   }
 }
 
-[TaskName("Information")]
+[TaskName("Info")]
 public sealed class InfoTask : FrostingTask<BuildContext>
 {
   public override void Run(BuildContext context)
@@ -64,7 +63,7 @@ public sealed class InfoTask : FrostingTask<BuildContext>
   }
 }
 
-[TaskName("Cleanup directories")]
+[TaskName("Cleanup")]
 public sealed class CleanupTask : FrostingTask<BuildContext>
 {
   public override void Run(BuildContext context)
@@ -76,7 +75,7 @@ public sealed class CleanupTask : FrostingTask<BuildContext>
   }
 }
 
-[TaskName("Restore NuGet packages")]
+[TaskName("Restore")]
 [IsDependentOn(typeof(CleanupTask))]
 public sealed class RestoreNuGetsTask : FrostingTask<BuildContext>
 {
@@ -91,7 +90,7 @@ public sealed class RestoreNuGetsTask : FrostingTask<BuildContext>
   }
 }
 
-[TaskName("Build code")]
+[TaskName("Build")]
 [IsDependentOn(typeof(RestoreNuGetsTask))]
 public sealed class BuildTask : FrostingTask<BuildContext>
 {
@@ -108,7 +107,7 @@ public sealed class BuildTask : FrostingTask<BuildContext>
   }
 }
 
-[TaskName("Run tests")]
+[TaskName("Tests")]
 [IsDependentOn(typeof(BuildTask))]
 public sealed class TestsTask : FrostingTask<BuildContext>
 {
