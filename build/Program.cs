@@ -1,6 +1,7 @@
 using Cake.Common.IO;
 using Cake.Common.Tools.DotNet;
 using Cake.Common.Tools.DotNet.Build;
+using Cake.Common.Tools.DotNet.NuGet.Push;
 using Cake.Common.Tools.DotNet.Pack;
 using Cake.Common.Tools.DotNet.Restore;
 using Cake.Common.Tools.DotNet.Test;
@@ -10,6 +11,7 @@ using Cake.Core.IO;
 using Cake.Frosting;
 using System;
 using System.IO;
+using System.Linq;
 
 public static class Program
 {
@@ -131,7 +133,6 @@ public sealed class TestsTask : FrostingTask<BuildContext>
   }
 }
 
-
 [TaskName("Pack")]
 [IsDependentOn(typeof(TestsTask))]
 public sealed class PackTask : FrostingTask<BuildContext>
@@ -153,10 +154,43 @@ public sealed class PackTask : FrostingTask<BuildContext>
   }
 }
 
+[TaskName("PublishToMyGet")]
+[IsDependentOn(typeof(PackTask))]
+public sealed class PublishNuGetToMyGet : FrostingTask<BuildContext>
+{
+  public override void Run(BuildContext context)
+  {
+    var apiKey = Environment.GetEnvironmentVariable("MyGetApiKey");
+
+    if (string.IsNullOrWhiteSpace(apiKey))
+    {
+      context.Log.Warning("Unable to find MyGet API Key");
+      return;
+    }
+
+    var nuGetPackage = context.GetFiles($"{context.OutputDirectory.FullPath}/*.nupkg").SingleOrDefault();
+
+    if (nuGetPackage is null)
+    {
+      context.Log.Error("Unable to find NuGet package file");
+      return;
+    }
+
+    context.DotNetNuGetPush(
+      nuGetPackage,
+      new DotNetNuGetPushSettings
+      {
+        ApiKey = apiKey,
+        Source = "https://www.myget.org/F/ivani/api/v2/package"
+      }
+    );
+  }
+}
+
 [TaskName("Default")]
 [TaskDescription("Build pipeline")]
 [IsDependentOn(typeof(InfoTask))]
-[IsDependentOn(typeof(PackTask))]
+[IsDependentOn(typeof(PublishNuGetToMyGet))]
 public class DefaultTask : FrostingTask
 {
 }
