@@ -1,4 +1,8 @@
-[![Build status](https://ci.appveyor.com/api/projects/status/rvg0kx3lrdv5fwo8/branch/master?svg=true)](https://ci.appveyor.com/project/IvanIakimov/data-filler/branch/master)
+![AppVeyor Build](https://img.shields.io/appveyor/build/IvanIakimov/data-filler?logo=AppVeyor)
+
+![AppVeyor tests](https://img.shields.io/appveyor/tests/IvanIakimov/data-filler?logo=AppVeyor)
+
+![NuGet Version](https://img.shields.io/nuget/v/DataFiller?logo=NuGet)
 
 # Data Filler
 
@@ -793,6 +797,8 @@ public async Task SomeTest()
 If you Data Filler entities and managers are in a separate assembly, you can even hide variables from your tests by making them internal. But in this case, you'll not be able to use [binding functionality](#binding).
 
 ## Acknowledgments
+
+The idea of the package belongs to Aleksey Basmanov.
 
 Icon for the package is taken from Flaticon:
 
