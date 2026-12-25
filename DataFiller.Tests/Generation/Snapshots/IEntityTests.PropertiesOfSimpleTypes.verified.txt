@@ -1,0 +1,21 @@
+﻿#nullable enable
+
+namespace SomeNamespace
+{
+	partial class Product : DataFiller.IEntity
+	{
+		public Product()
+		{
+			Id = new DataFiller.AutoVariable<long>("Id");
+			Name = new DataFiller.Variable<string>("Name");
+			CategoryId = new DataFiller.BindableVariable<long>("CategoryId");
+		}
+
+		public System.Collections.Generic.IEnumerable<DataFiller.IVariable> GetVariables()
+		{
+			yield return Id;
+			yield return Name;
+			yield return CategoryId;
+		}
+	}
+}
