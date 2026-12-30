@@ -1,6 +1,7 @@
 ﻿using DataFiller.Generation;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using System.ComponentModel.DataAnnotations;
 
 namespace DataFiller.Tests.Generation;
 
@@ -12,7 +13,8 @@ public abstract class GeneratorTestBase : VerifyBase
     : base()
   {
     TypesForAdditionalAssemblies = [
-      typeof(EntityAttribute)
+      typeof(EntityAttribute),
+      typeof(KeyAttribute),
     ];
   }
 
@@ -24,8 +26,8 @@ public abstract class GeneratorTestBase : VerifyBase
 
     IEnumerable<PortableExecutableReference> references = new[]
     {
-            MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
-        }
+        MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
+    }
     .Concat(TypesForAdditionalAssemblies.Select(t => MetadataReference.CreateFromFile(t.Assembly.Location)));
 
     CSharpCompilation compilation = CSharpCompilation.Create(
@@ -46,7 +48,7 @@ public abstract class GeneratorTestBase : VerifyBase
 
     GeneratorDriver driver = CSharpGeneratorDriver.Create(generator);
 
-    driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out _, out _);
+    driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out var diagnostics);
 
     return driver.GetRunResult();
   }

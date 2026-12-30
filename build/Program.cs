@@ -151,7 +151,7 @@ public sealed class CodeCoverageReport : FrostingTask<BuildContext>
       $"{context.OutputDirectory}/CodeCoverage",
       new ReportGeneratorSettings
       {
-        ReportTypes = [ReportGeneratorReportType.HtmlInline],
+        ReportTypes = [ReportGeneratorReportType.HtmlSummary],
         Verbosity = ReportGeneratorVerbosity.Error
       }
     );

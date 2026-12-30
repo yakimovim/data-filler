@@ -90,6 +90,16 @@ public partial class EntityGenerator : IIncrementalGenerator
 
     ImmutableArray<PropertyModel> properties = GetProperties(context.SemanticModel.Compilation, typeSymbol);
 
+    if (properties.Count(p => p.IsKey) > 1)
+    {
+      return new ErrorModel(
+          Diagnostic.Create(
+              CompositeKey,
+              typeDeclarationSyntax.Identifier.GetLocation(),
+              typeDeclarationSyntax.Identifier.ToString()
+          ));
+    }
+
     return new TypeModel(
       languageVersion,
       namespaceName,
@@ -111,6 +121,7 @@ public partial class EntityGenerator : IIncrementalGenerator
       _ => null
     };
   }
+
   private static (ImmutableArray<ContainingTypeModel>, Diagnostic?) GetContainingTypes(INamedTypeSymbol typeSymbol)
   {
     var parentTypes = new LinkedList<ContainingTypeModel>();
@@ -175,7 +186,7 @@ public partial class EntityGenerator : IIncrementalGenerator
           .Where(p => p.Type.AllInterfaces.Any(i => SymbolEqualityComparer.Default.Equals(i, targetInterface)));
 
       properties.AddRange(
-        propertyMembers.Select(p => new PropertyModel(p.Type.ToString(), p.Name))
+        propertyMembers.Select(p => new PropertyModel(p.Type, p.Name, HasKeyAttribute(p)))
       );
 
       typeSymbol = typeSymbol.BaseType;
@@ -184,6 +195,10 @@ public partial class EntityGenerator : IIncrementalGenerator
     return properties.ToImmutableArray();
   }
 
+  private static bool HasKeyAttribute(IPropertySymbol propertySymbol)
+  {
+    return propertySymbol.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == "System.ComponentModel.DataAnnotations.KeyAttribute");
+  }
 
   private static void GenerateInterfaceImplementation(SourceProductionContext context, IGenerationModel generationModel)
   {
@@ -235,8 +250,11 @@ public partial class EntityGenerator : IIncrementalGenerator
       offsetController.Increase();
     }
 
+    var keyProperty = typeModel.Properties.SingleOrDefault(p => p.IsKey);
+    var keyedValueInterface = keyProperty != null ? $", DataFiller.IKeyedValue<{keyProperty.Type}>" : null;
+
     // Start class definition
-    codeBuilder.AppendLine($"{offsetController.Offset}partial {typeModel.TypeDefinition} {ConstructTypeName(typeModel)} : DataFiller.IEntity");
+    codeBuilder.AppendLine($"{offsetController.Offset}partial {typeModel.TypeDefinition} {ConstructTypeName(typeModel)} : DataFiller.IEntity{keyedValueInterface}");
     codeBuilder.AppendLine($"{offsetController.Offset}{{");
 
     offsetController.Increase();
@@ -281,6 +299,14 @@ public partial class EntityGenerator : IIncrementalGenerator
 
     // End GetVariables definition
     codeBuilder.AppendLine($"{offsetController.Offset}}}");
+
+    // Implement IKeyedEntity interface
+    if (keyProperty is not null)
+    {
+      codeBuilder.AppendLine();
+
+      codeBuilder.AppendLine($"{offsetController.Offset}{keyProperty.BaseType} DataFiller.IKeyedEntity<{keyProperty.BaseType}>.GetKeyValue() => {keyProperty.Name}.GetValue();");
+    }
 
     offsetController.Decrease();
 

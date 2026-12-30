@@ -30,4 +30,13 @@ internal static class Diagnostics
     DiagnosticSeverity.Error,
     true
     );
+
+  public static readonly DiagnosticDescriptor CompositeKey = new(
+    "DFD0004",
+    "Composite keys are not supported",
+    "Type '{0}' contains several properties with Key attribute. We do not support such situations.",
+    "Usage",
+    DiagnosticSeverity.Error,
+    true
+    );
 }
