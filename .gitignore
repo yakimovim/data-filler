@@ -414,4 +414,8 @@ FodyWeavers.xsd
 # Built Visual Studio Code Extensions
 *.vsix
 
+# Cake Frosting tools cache
+build/tools/
+
 output/
+

@@ -1,3 +1,4 @@
+using Cake.Common.Build;
 using Cake.Common.IO;
 using Cake.Common.Tools.DotNet;
 using Cake.Common.Tools.DotNet.Build;
@@ -5,6 +6,7 @@ using Cake.Common.Tools.DotNet.NuGet.Push;
 using Cake.Common.Tools.DotNet.Pack;
 using Cake.Common.Tools.DotNet.Restore;
 using Cake.Common.Tools.DotNet.Test;
+using Cake.Common.Tools.ReportGenerator;
 using Cake.Core;
 using Cake.Core.Diagnostics;
 using Cake.Core.IO;
@@ -18,6 +20,7 @@ public static class Program
   public static int Main(string[] args)
   {
     return new CakeHost()
+        .InstallTool(new Uri("nuget:?package=ReportGenerator&version=5.6.5"))
         .UseContext<BuildContext>()
         .Run(args);
   }
@@ -126,6 +129,8 @@ public sealed class TestsTask : FrostingTask<BuildContext>
         Verbosity = context.Verbosity,
         ResultsDirectory = context.OutputDirectory,
         ArgumentCustomization = args => args
+          .Append("--coverage")
+          .AppendSwitch("--coverage-output-format", "cobertura")
           .Append("--report-trx")
           .Append("--report-trx-filename")
           .AppendQuoted("test-results.trx")
@@ -133,8 +138,33 @@ public sealed class TestsTask : FrostingTask<BuildContext>
   }
 }
 
-[TaskName("Pack")]
+[TaskName("CodeCoverageReport")]
 [IsDependentOn(typeof(TestsTask))]
+public sealed class CodeCoverageReport : FrostingTask<BuildContext>
+{
+  public override void Run(BuildContext context)
+  {
+    var coverageFiles = context.GetFiles($"{context.OutputDirectory}/**/*.cobertura.xml");
+
+    context.ReportGenerator(
+      coverageFiles,
+      $"{context.OutputDirectory}/CodeCoverage",
+      new ReportGeneratorSettings
+      {
+        ReportTypes = [ReportGeneratorReportType.HtmlInline],
+        Verbosity = ReportGeneratorVerbosity.Error
+      }
+    );
+
+    if (context.AppVeyor().IsRunningOnAppVeyor)
+    {
+      context.AppVeyor().UploadArtifact($"{context.OutputDirectory}/CodeCoverage/index.html");
+    }  
+  }
+}
+
+[TaskName("Pack")]
+[IsDependentOn(typeof(CodeCoverageReport))]
 public sealed class PackTask : FrostingTask<BuildContext>
 {
   public override void Run(BuildContext context)
