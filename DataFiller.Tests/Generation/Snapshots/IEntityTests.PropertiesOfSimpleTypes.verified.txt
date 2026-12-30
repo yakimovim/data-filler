@@ -9,7 +9,11 @@ namespace SomeNamespace
 			Id = new DataFiller.AutoVariable<long>("Id");
 			Name = new DataFiller.Variable<string>("Name");
 			CategoryId = new DataFiller.BindableVariable<long>("CategoryId");
+
+			OnConstructing();
 		}
+
+		partial void OnConstructing();
 
 		public System.Collections.Generic.IEnumerable<DataFiller.IVariable> GetVariables()
 		{

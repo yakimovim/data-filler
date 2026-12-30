@@ -1,0 +1,21 @@
+﻿[
+  {
+    Location: /*
+
+public class Container
+             ^^^^^^^^^
+{
+*/
+ : (5,13)-(5,22),
+    Message: Type 'Container' must be partial to contain implementation of IEntity interface,
+    Severity: Error,
+    Descriptor: {
+      Id: DFD0002,
+      Title: Type must be partial to contain implementation of IEntity interface,
+      MessageFormat: Type '{0}' must be partial to contain implementation of IEntity interface,
+      Category: Usage,
+      DefaultSeverity: Error,
+      IsEnabledByDefault: true
+    }
+  }
+]

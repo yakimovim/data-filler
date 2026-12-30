@@ -51,17 +51,17 @@ public abstract class GeneratorTestBase : VerifyBase
     return driver.GetRunResult();
   }
 
-  protected async Task VerifyReadOnlyInterface(params string[] sourceCodes)
+  protected async Task VerifyGeneratedCode(params string[] sourceCodes)
   {
-    await VerifyReadOnlyInterface(0, sourceCodes);
+    await VerifyGeneratedCode(0, sourceCodes);
   }
 
-  protected async Task VerifyReadOnlyInterface(int index, params string[] sourceCodes)
+  protected async Task VerifyGeneratedCode(int index, params string[] sourceCodes)
   {
-    await VerifyReadOnlyInterface(index, true, sourceCodes);
+    await VerifyGeneratedCode(index, true, sourceCodes);
   }
 
-  protected async Task VerifyReadOnlyInterface(int index, bool checkErrors = true, params string[] sourceCodes)
+  protected async Task VerifyGeneratedCode(int index, bool checkErrors = true, params string[] sourceCodes)
   {
     var generationResults = GetGenerationResult(sourceCodes);
 
@@ -72,7 +72,7 @@ public abstract class GeneratorTestBase : VerifyBase
       generationResults.Results[0].Diagnostics.Should().BeEmpty();
     }
 
-    await Verify(generationResults.Results[0].GeneratedSources[index].SourceText.ToString());
+    await Verify(generationResults.Results[0].GeneratedSources[index].SourceText);
   }
 
   protected async Task VerifyError(params string[] sourceCodes)
@@ -80,14 +80,6 @@ public abstract class GeneratorTestBase : VerifyBase
     var generationResults = GetGenerationResult(sourceCodes);
 
     await Verify(generationResults.Results[0].Diagnostics);
-  }
-
-  protected void VerifyInterfaceWasNotGenerated(params string[] sourceCodes)
-  {
-    var generationResults = GetGenerationResult(sourceCodes);
-
-    // only attributes
-    generationResults.Results[0].GeneratedSources.Should().HaveCount(2);
   }
 
   protected static async Task Verify(object item)

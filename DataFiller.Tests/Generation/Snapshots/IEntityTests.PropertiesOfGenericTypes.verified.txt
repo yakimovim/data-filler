@@ -1,0 +1,23 @@
+﻿#nullable enable
+
+namespace SomeNamespace
+{
+	partial class Product : DataFiller.IEntity
+	{
+		public Product()
+		{
+			Ids = new DataFiller.AutoVariable<System.Collections.Generic.List<int>>("Ids");
+			Values = new DataFiller.Variable<System.Collections.Generic.Dictionary<string, System.Collections.Generic.HashSet<int>>>("Values");
+
+			OnConstructing();
+		}
+
+		partial void OnConstructing();
+
+		public System.Collections.Generic.IEnumerable<DataFiller.IVariable> GetVariables()
+		{
+			yield return Ids;
+			yield return Values;
+		}
+	}
+}

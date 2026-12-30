@@ -17,6 +17,8 @@ using static TypeNameConstructor;
 [Generator]
 public partial class EntityGenerator : IIncrementalGenerator
 {
+  private static readonly ImmutableArray<ContainingTypeModel> NoParents = new ImmutableArray<ContainingTypeModel>();
+
   public void Initialize(IncrementalGeneratorInitializationContext context)
   {
     var types = context.SyntaxProvider.ForAttributeWithMetadataName(
@@ -62,8 +64,6 @@ public partial class EntityGenerator : IIncrementalGenerator
                 ? typeSymbol.ContainingNamespace.ToDisplayString()
                 : null;
 
-    var accessibility = GetTypeAccessibility(typeSymbol.DeclaredAccessibility);
-
     LanguageVersion? languageVersion = context.SemanticModel.Compilation is CSharpCompilation cSharpCompilation
         ? cSharpCompilation.LanguageVersion
         : null;
@@ -81,30 +81,24 @@ public partial class EntityGenerator : IIncrementalGenerator
           ));
     }
 
+    var (containingTypes, containingTypesDiagnostic) = GetContainingTypes(typeSymbol);
+
+    if (containingTypesDiagnostic is not null)
+    {
+      return new ErrorModel(containingTypesDiagnostic);
+    }
+
     ImmutableArray<PropertyModel> properties = GetProperties(context.SemanticModel.Compilation, typeSymbol);
 
     return new TypeModel(
       languageVersion,
       namespaceName,
-      accessibility,
+      containingTypes,
       typeName,
       typeDefinition,
+      typeSymbol.TypeParameters,
       properties
     );
-  }
-
-  private static TypeAccessibility GetTypeAccessibility(Accessibility declaredAccessibility)
-  {
-    return declaredAccessibility switch
-    {
-      Accessibility.Public => TypeAccessibility.Public,
-      Accessibility.Private => TypeAccessibility.Private,
-      Accessibility.Protected => TypeAccessibility.Protected,
-      Accessibility.Internal => TypeAccessibility.Internal,
-      Accessibility.ProtectedOrInternal => TypeAccessibility.ProtectedInternal,
-      Accessibility.ProtectedAndInternal => TypeAccessibility.ProtectedInternal,
-      _ => TypeAccessibility.Public,
-    };
   }
 
   private static string? GetTypeDefinition(INamedTypeSymbol typeSymbol)
@@ -116,6 +110,55 @@ public partial class EntityGenerator : IIncrementalGenerator
       TypeKind.Interface => "interface",
       _ => null
     };
+  }
+  private static (ImmutableArray<ContainingTypeModel>, Diagnostic?) GetContainingTypes(INamedTypeSymbol typeSymbol)
+  {
+    var parentTypes = new LinkedList<ContainingTypeModel>();
+
+    while (true)
+    {
+      if (typeSymbol.ContainingType is null)
+      {
+        break;
+      }
+
+      typeSymbol = typeSymbol.ContainingType;
+
+      var typeDeclarationSyntaxes = typeSymbol
+          .DeclaringSyntaxReferences
+          .Select(s => s.GetSyntax())
+          .Cast<TypeDeclarationSyntax>()
+          .ToArray();
+
+      var isPartial = typeDeclarationSyntaxes.Any(tds => tds.Modifiers.Any(SyntaxKind.PartialKeyword));
+      if (!isPartial)
+      {
+        return (NoParents, Diagnostic.Create(
+            TypeMustBePartialToContainImplementationOfEntity,
+            typeDeclarationSyntaxes[0].Identifier.GetLocation(),
+            typeSymbol.Name
+            ));
+      }
+
+      var typeDefinition = GetTypeDefinition(typeSymbol);
+
+      if (typeDefinition == null)
+      {
+        return (NoParents, Diagnostic.Create(
+            UnsupportedTypeKind,
+            typeDeclarationSyntaxes[0].Identifier.GetLocation(),
+            typeSymbol.Name
+            ));
+      }
+
+      parentTypes.AddFirst(new ContainingTypeModel(
+          typeSymbol.Name,
+          typeDefinition,
+          typeSymbol.TypeParameters
+          ));
+    }
+
+    return (parentTypes.ToImmutableArray(), null);
   }
 
   private static ImmutableArray<PropertyModel> GetProperties(Compilation compilation, INamedTypeSymbol? typeSymbol)
@@ -142,7 +185,7 @@ public partial class EntityGenerator : IIncrementalGenerator
   }
 
 
-  private void GenerateInterfaceImplementation(SourceProductionContext context, IGenerationModel generationModel)
+  private static void GenerateInterfaceImplementation(SourceProductionContext context, IGenerationModel generationModel)
   {
     switch (generationModel)
     {
@@ -155,7 +198,7 @@ public partial class EntityGenerator : IIncrementalGenerator
     }
   }
 
-  private void GenerateInterfaceImplementationCode(SourceProductionContext context, TypeModel typeModel)
+  private static void GenerateInterfaceImplementationCode(SourceProductionContext context, TypeModel typeModel)
   {
     var fileName = GetFileName(typeModel);
 
@@ -178,20 +221,19 @@ public partial class EntityGenerator : IIncrementalGenerator
     context.AddSource(fileName, sourceFileCode);
   }
 
-  private string BuildInterfaceImplementationCode(TypeModel typeModel, int tabsCount)
+  private static string BuildInterfaceImplementationCode(TypeModel typeModel, int tabsCount)
   {
     var offsetController = new OffsetController(tabsCount);
 
     var codeBuilder = new StringBuilder();
 
-    //foreach (var containingType in typeModel.ContainingTypes)
-    //{
-    //  offset = new string('\t', tabsCount);
+    foreach (var containingType in typeModel.ContainingTypes)
+    {
+      codeBuilder.AppendLine($"{offsetController.Offset}partial {containingType.TypeDefinition} {ConstructTypeName(containingType)}");
+      codeBuilder.AppendLine($"{offsetController.Offset}{{");
 
-    //  codeBuilder.AppendLine($"{offset}partial {containingType.TypeDefinition} {ConstructTypeName(containingType)} {{");
-
-    //  tabsCount += 1;
-    //}
+      offsetController.Increase();
+    }
 
     // Start class definition
     codeBuilder.AppendLine($"{offsetController.Offset}partial {typeModel.TypeDefinition} {ConstructTypeName(typeModel)} : DataFiller.IEntity");
@@ -210,10 +252,17 @@ public partial class EntityGenerator : IIncrementalGenerator
       codeBuilder.AppendLine($"{offsetController.Offset}{property.Name} = new {property.Type}(\"{property.Name}\");");
     }
 
+    codeBuilder.AppendLine();
+    codeBuilder.AppendLine($"{offsetController.Offset}OnConstructing();");
+
     offsetController.Decrease();
 
     // End constructor definition
     codeBuilder.AppendLine($"{offsetController.Offset}}}");
+
+    codeBuilder.AppendLine();
+
+    codeBuilder.AppendLine($"{offsetController.Offset}partial void OnConstructing();");
 
     codeBuilder.AppendLine();
 
@@ -238,29 +287,12 @@ public partial class EntityGenerator : IIncrementalGenerator
     // End class definition
     codeBuilder.AppendLine($"{offsetController.Offset}}}");
 
+    foreach (var _ in typeModel.ContainingTypes)
+    {
+      offsetController.Decrease();
 
-    //var interfaceName = GetReadOnlyInterfaceName(typeModel);
-
-    //var interfaceAccessibility = GetReadOnlyInterfaceAccessibility(typeModel);
-
-    //codeBuilder.AppendLine($"{offset}{interfaceAccessibility} partial interface {interfaceName}");
-
-    // InsertGenericConstraints(codeBuilder, typeModel.GenericParameters, tabsCount + 1);
-
-    //codeBuilder.AppendLine($"{offset}{{");
-    //codeBuilder.AppendLine(properties);
-    //codeBuilder.AppendLine($"{offset}}}");
-
-    //codeBuilder.AppendLine();
-
-    //foreach (var _ in typeModel.ContainingTypes)
-    //{
-    //  tabsCount -= 1;
-
-    //  offset = new string('\t', tabsCount);
-
-    //  codeBuilder.AppendLine($"{offset}}}");
-    //}
+      codeBuilder.AppendLine($"{offsetController.Offset}}}");
+    }
 
     return codeBuilder.ToString().TrimEnd();
   }
