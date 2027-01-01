@@ -1,0 +1,23 @@
+﻿#nullable enable
+
+namespace SomeNamespace
+{
+	partial class UserGroup : DataFiller.IEntity
+	{
+		public UserGroup()
+		{
+			UserId = new DataFiller.BindableVariable<long>("UserId");
+			GroupId = new DataFiller.BindableVariable<long>("GroupId");
+
+			OnConstructing();
+		}
+
+		partial void OnConstructing();
+
+		public System.Collections.Generic.IEnumerable<DataFiller.IVariable> GetVariables()
+		{
+			yield return UserId;
+			yield return GroupId;
+		}
+	}
+}

@@ -1,0 +1,21 @@
+﻿[
+  {
+    Location: /*
+[Entity]
+public partial class UserGroup
+                     ^^^^^^^^^
+{
+*/
+ : (7,21)-(7,30),
+    Message: Type 'UserGroup' contains several properties with Key attribute. We do not support such situations.,
+    Severity: Error,
+    Descriptor: {
+      Id: DFD0004,
+      Title: Composite keys are not supported,
+      MessageFormat: Type '{0}' contains several properties with Key attribute. We do not support such situations.,
+      Category: Usage,
+      DefaultSeverity: Error,
+      IsEnabledByDefault: true
+    }
+  }
+]

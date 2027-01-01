@@ -13,7 +13,8 @@ internal record TypeModel : ITypeDefinition, IGenerationModel
     string typeName,
     string typeDefinition,
     ImmutableArray<ITypeParameterSymbol> genericParameters,
-    ImmutableArray<PropertyModel> properties
+    ImmutableArray<PropertyModel> properties,
+    MarkerAttributeModel markerAttributeModel
   )
   {
     LanguageVersion = languageVersion;
@@ -23,6 +24,7 @@ internal record TypeModel : ITypeDefinition, IGenerationModel
     TypeDefinition = typeDefinition;
     GenericParameters = genericParameters;
     Properties = properties;
+    MarkerAttributeModel = markerAttributeModel;
   }
 
   public LanguageVersion? LanguageVersion { get; }
@@ -32,4 +34,5 @@ internal record TypeModel : ITypeDefinition, IGenerationModel
   public string TypeDefinition { get; }
   public ImmutableArray<ITypeParameterSymbol> GenericParameters { get; }
   public ImmutableArray<PropertyModel> Properties { get; }
+  public MarkerAttributeModel MarkerAttributeModel { get; }
 }

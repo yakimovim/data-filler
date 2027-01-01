@@ -2,6 +2,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
@@ -10,6 +11,7 @@ using System.Text;
 namespace DataFiller.Generation;
 
 using static AttributeHelpers;
+using static MarkerAttributeRegistrator;
 using static Diagnostics;
 using static FileNameConstructor;
 using static TypeNameConstructor;
@@ -34,6 +36,10 @@ public partial class EntityGenerator : IIncrementalGenerator
         types,
         (ctx, source) => GenerateInterfaceImplementation(ctx, source!)
     );
+
+    context.RegisterPostInitializationOutput(
+      static (ctx) => RegisterMarkerAttribute(ctx)
+    );
   }
 
   private static IGenerationModel? BuildModel(GeneratorAttributeSyntaxContext context)
@@ -57,6 +63,8 @@ public partial class EntityGenerator : IIncrementalGenerator
     }
 
     AttributeData markerAttribute = GetMarkerAttribute(context.Attributes)!;
+
+    MarkerAttributeModel markerAttributeModel = GetMarkerAttributeModel(markerAttribute);
 
     INamedTypeSymbol typeSymbol = context.SemanticModel.GetDeclaredSymbol(typeDeclarationSyntax)!;
 
@@ -90,7 +98,7 @@ public partial class EntityGenerator : IIncrementalGenerator
 
     ImmutableArray<PropertyModel> properties = GetProperties(context.SemanticModel.Compilation, typeSymbol);
 
-    if (properties.Count(p => p.IsKey) > 1)
+    if (!markerAttributeModel.SuppressKeyedEntityGeneration && properties.Count(p => p.IsKey) > 1)
     {
       return new ErrorModel(
           Diagnostic.Create(
@@ -107,8 +115,23 @@ public partial class EntityGenerator : IIncrementalGenerator
       typeName,
       typeDefinition,
       typeSymbol.TypeParameters,
-      properties
+      properties,
+      markerAttributeModel
     );
+  }
+
+  private static MarkerAttributeModel GetMarkerAttributeModel(AttributeData markerAttribute)
+  {
+    var markerAttributeModel = new MarkerAttributeModel();
+
+    var argumentPair = markerAttribute.NamedArguments.FirstOrDefault(a => a.Key == nameof(MarkerAttributeModel.SuppressKeyedEntityGeneration));
+
+    if (argumentPair.Key is not null)
+    {
+      markerAttributeModel.SuppressKeyedEntityGeneration = Convert.ToBoolean(argumentPair.Value.Value);
+    }
+
+    return markerAttributeModel;
   }
 
   private static string? GetTypeDefinition(INamedTypeSymbol typeSymbol)
@@ -250,7 +273,9 @@ public partial class EntityGenerator : IIncrementalGenerator
       offsetController.Increase();
     }
 
-    var keyProperty = typeModel.Properties.SingleOrDefault(p => p.IsKey);
+    var keyProperty = typeModel.MarkerAttributeModel.SuppressKeyedEntityGeneration
+      ? null
+      : typeModel.Properties.SingleOrDefault(p => p.IsKey);
     var keyedValueInterface = keyProperty != null ? $", DataFiller.IKeyedValue<{keyProperty.Type}>" : null;
 
     // Start class definition
@@ -301,7 +326,7 @@ public partial class EntityGenerator : IIncrementalGenerator
     codeBuilder.AppendLine($"{offsetController.Offset}}}");
 
     // Implement IKeyedEntity interface
-    if (keyProperty is not null)
+    if (!typeModel.MarkerAttributeModel.SuppressKeyedEntityGeneration && keyProperty is not null)
     {
       codeBuilder.AppendLine();
 

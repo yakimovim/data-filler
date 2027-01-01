@@ -13,7 +13,7 @@ public abstract class GeneratorTestBase : VerifyBase
     : base()
   {
     TypesForAdditionalAssemblies = [
-      typeof(EntityAttribute),
+      typeof(IVariable),
       typeof(KeyAttribute),
     ];
   }
@@ -48,14 +48,14 @@ public abstract class GeneratorTestBase : VerifyBase
 
     GeneratorDriver driver = CSharpGeneratorDriver.Create(generator);
 
-    driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out var diagnostics);
+    driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out _, out _);
 
     return driver.GetRunResult();
   }
 
   protected async Task VerifyGeneratedCode(params string[] sourceCodes)
   {
-    await VerifyGeneratedCode(0, sourceCodes);
+    await VerifyGeneratedCode(1, sourceCodes);
   }
 
   protected async Task VerifyGeneratedCode(int index, params string[] sourceCodes)
@@ -67,7 +67,7 @@ public abstract class GeneratorTestBase : VerifyBase
   {
     var generationResults = GetGenerationResult(sourceCodes);
 
-    generationResults.Results[0].GeneratedSources.Should().HaveCountGreaterThan(0, "Source code of IEntity interface was not generated");
+    generationResults.Results[0].GeneratedSources.Should().HaveCountGreaterThan(1, "Source code of IEntity interface was not generated");
 
     if (checkErrors)
     {

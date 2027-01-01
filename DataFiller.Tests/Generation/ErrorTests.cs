@@ -36,4 +36,24 @@ public class Container
 }
 ");
   }
+
+  [Fact]
+  public async Task SeveralKeys()
+  {
+    await VerifyError(@"
+using DataFiller;
+using System.ComponentModel.DataAnnotations;
+
+namespace SomeNamespace;
+
+[Entity]
+public partial class UserGroup
+{
+    [Key]
+    public BindableVariable<long> UserId { get; set; }
+    [Key]
+    public BindableVariable<long> GroupId { get; set; }
+}
+");
+  }
 }
